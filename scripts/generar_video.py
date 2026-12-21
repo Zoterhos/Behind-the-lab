@@ -55,9 +55,16 @@ ACCIONES = {"camina": "camina", "salta": "salta", "celebra": "salta", "tira": "t
 AUTO = {"win": ["salta", "tira", "camina"], "crash": ["tiembla", "llora", "suda", "abatido"],
         "neutral": ["camina", None]}
 OBJETOS = ["movil", "tarjeta", "billetes"]
+# Behind The Lab: visuales que ilustran lo que dice la voz. Ocupan la parte de arriba del
+# plano desde la palabra en que aparecen hasta el final de la escena (o el siguiente visual).
+VISUALES = ["sol", "apagon", "tierra", "deriva", "luz", "reloj", "estrella", "supernova",
+            "agujero", "atomo", "celula", "luna", "galaxia", "cerebro"]
+OBJETOS += VISUALES
+# Una sola toma por escena con un movimiento de cámara lento, y fundidos entre escenas.
+CAMARA_CONTINUA = True
 TRANSICIONES_ALIAS = {"persiana": "persiana", "whip": "whip", "barrido": "whip", "iris": "iris", "foco": "iris",
                       "parallax": "parallax", "empuje": "parallax", "sombra": "sombra", "flash": "flash",
-                      "destello": "flash"}
+                      "destello": "flash", "fundido": "fundido", "zoom": "zoom"}
 UNIDADES = {"years", "year", "months", "month", "days", "times", "percent", "x", "años", "meses",
             "dias", "veces", "por", "million", "millones", "billion", "trillion", "light-years", "light",
             "kilometers", "km", "miles", "meters", "feet", "degrees", "seconds", "minutes", "hours",
@@ -347,6 +354,14 @@ def dirigir_transiciones(planos: list[dict], escenas: list[Escena], objetos: lis
     for n, pl in enumerate(planos[1:], 1):
         prev = planos[n - 1]
         e, ep = escenas[pl["escena"]], escenas[prev["escena"]]
+        if CAMARA_CONTINUA:
+            # Behind The Lab: fundido suave; "zoom a través" en los giros fuertes.
+            tipo = e.transicion or ("zoom" if e.sello or (e.mood != ep.mood and "crash" in (e.mood, ep.mood))
+                                    else "fundido")
+            pl["transicion"] = {"tipo": tipo, "dur": min(.9, (pl["fin"] - pl["inicio"]) * .4),
+                                "dir": 1, "foco": [.5, .27]}
+            anterior = tipo
+            continue
         if pl["primero"]:
             ids, ids_prev = {f["id"] for f in pl["personajes"]}, {f["id"] for f in prev["personajes"]}
             if e.transicion:
@@ -393,13 +408,14 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
                 break
 
     planos, sellos, subtitulos, sonidos, objetos, editoriales = [], [], [], [], [], []
+    visuales: list[dict] = []
     saldos: dict[str, float] = {}  # último saldo mostrado de cada personaje
     n_plano = 0
     mood_anterior = None
     for e in escenas:
         # Cortes: en pausas de la frase a partir de 1.6 s, o a la fuerza a los 3 s.
         cortes = [e.inicio]
-        for p, sig in zip(e.palabras, e.palabras[1:]):
+        for p, sig in zip(e.palabras, e.palabras[1:] if not CAMARA_CONTINUA else []):
             dur = sig["inicio"] - cortes[-1]
             if (dur >= 1.6 and re.search(r"[.,;:?!…]$", p["w"])) or dur >= 3.0:
                 cortes.append(sig["inicio"] - 0.05)
@@ -419,8 +435,11 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
                             "antes": antes if saldo is not None else saldos.get(i)})
             if saldo is not None and saldo != antes:
                 sonidos.append(("caja" if saldo > antes else "golpe", e.inicio + .2))
+        ids_anteriores = planos[-1]["_ids"] if planos else None
         tipos = (["grupo", "primer", "primer", "grupo", "medio", "medio"] if varios
                  else ["medio", "primer", "medio", "primer"])
+        if CAMARA_CONTINUA:
+            tipos = ["grupo" if varios else "medio"]
         ultimo_aludido = None
         for j, (ini, fin) in enumerate(zip(cortes, cortes[1:])):
             tipo = tipos[j % len(tipos)]
@@ -450,10 +469,21 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
                                for k, f in enumerate(figuras)],
                 "tipo": tipo, "foco": foco,
                 "mov": MOVIMIENTOS[n_plano % len(MOVIMIENTOS)], "escena": escenas.index(e), "primero": j == 0,
+                "entra": j == 0 and [f["id"] for f in figuras] != ids_anteriores,
                 "dir": 1 if n_plano % 2 else -1, "semilla": n_plano * 17 + 3,
             })
+            planos[-1]["_ids"] = [f["id"] for f in figuras]
             n_plano += 1
+        vis = [ob for ob in e.objetos if ob["tipo"] in VISUALES]
+        for k, ob in enumerate(vis):
+            ini = max(_momento(e, ob["pos"]) - .25, e.inicio)
+            fin = _momento(e, vis[k + 1]["pos"]) - .25 if k + 1 < len(vis) else e.fin
+            visuales.append(dict(ob, inicio=ini, fin=fin, escena_fin=e.fin, escena=escenas.index(e)))
+            sonidos.append(("golpe" if ob["tipo"] in ("apagon", "supernova") else "brillo",
+                            ini + (1.6 if ob["tipo"] == "apagon" else .15)))
         for ob in e.objetos:
+            if ob["tipo"] in VISUALES:
+                continue
             ini = _momento(e, ob["pos"])
             dur = 2.6 if ob["tipo"] == "billetes" else 2.0
             objetos.append(dict(ob, inicio=ini, fin=min(ini + dur, e.fin),
@@ -497,7 +527,7 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
 
     return {"ancho": ancho, "alto": alto, "planos": planos, "sellos": sellos,
             "subtitulos": subtitulos, "sonidos": sonidos, "objetos": objetos,
-            "editoriales": editoriales}
+            "editoriales": editoriales, "visuales": visuales}
 
 
 # ---------------------------------------------------------------- imagen
@@ -598,6 +628,43 @@ def efectos_de_sonido(sonidos: list, duracion: float, destino: Path, tasa: int =
         i = int(max(t - (.35 if nombre == "whoosh" else 0), 0) * tasa)
         pista[i:i + len(s)] += s[:len(pista) - i]
     pista = np.clip(pista, -1, 1)
+    with wave.open(str(destino), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(tasa)
+        w.writeframes((pista * 32767).astype("<i2").tobytes())
+
+
+def ambiente(duracion: float, destino: Path, tasa: int = 44100) -> None:
+    """Música ambiental de fondo, sintetizada: un colchón de acordes suaves que respira,
+    con destellos lejanos. Inmersiva y sin ritmo marcado, para no tapar la voz."""
+    import numpy as np
+
+    n = int((duracion + 1) * tasa)
+    t = np.arange(n) / tasa
+    acordes = [(110.0, 164.81, 220.0, 277.18), (98.0, 146.83, 196.0, 246.94),
+               (87.31, 130.81, 174.61, 220.0), (98.0, 146.83, 196.0, 293.66)]
+    pista = np.zeros(n)
+    largo = 8.0  # segundos por acorde, con fundido largo entre uno y otro
+    for k in range(int(duracion // largo) + 2):
+        ac = acordes[k % len(acordes)]
+        a, b = int(max(k * largo - 2, 0) * tasa), min(int((k * largo + largo + 2) * tasa), n)
+        if a >= n:
+            break
+        tt = t[a:b] - t[a]
+        env = np.sin(np.pi * np.clip(tt / (b - a) * tasa, 0, 1)) ** 2
+        for j, f in enumerate(ac):
+            vib = 1 + .002 * np.sin(2 * np.pi * (.13 + j * .05) * tt)
+            pista[a:b] += env * (np.sin(2 * np.pi * f * vib * tt) + .3 * np.sin(4 * np.pi * f * vib * tt)) / len(ac)
+    # Brillos lejanos: notas agudas sueltas que se apagan despacio.
+    rng = np.random.default_rng(3)
+    for inicio in np.arange(1.5, duracion, 2.7):
+        f = rng.choice([880.0, 987.77, 1174.66, 1318.51])
+        a = int(inicio * tasa)
+        m = min(int(2.5 * tasa), n - a)
+        tt = np.arange(m) / tasa
+        pista[a:a + m] += .12 * np.sin(2 * np.pi * f * tt) * np.exp(-tt * 1.6)
+    pista *= .5 * (1 + .15 * np.sin(2 * np.pi * .07 * t))
+    pista /= np.abs(pista).max() + 1e-9
+    pista *= .6
     with wave.open(str(destino), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(tasa)
         w.writeframes((pista * 32767).astype("<i2").tobytes())

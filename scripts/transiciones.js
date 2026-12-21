@@ -106,6 +106,29 @@
     ctx.translate((p * 997) % 256, (p * 613) % 256); ctx.fillRect(-256, -256, W + 512, H + 512); ctx.restore();
   };
 
+  // Behind The Lab: transiciones suaves e inmersivas, sin cortes bruscos.
+  // 7. Fundido: la escena nueva aparece encima con un leve acercamiento.
+  T.fundido = (ctx, A, B, p, tr, W, H) => {
+    const e = easeIO(p), z = 1.04 - .04 * e;
+    ctx.drawImage(A, 0, 0);
+    ctx.save(); ctx.globalAlpha = e;
+    ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+    ctx.drawImage(B, 0, 0); ctx.restore();
+  };
+
+  // 8. Zoom a través: la cámara entra en la escena que sale y llega a la nueva desde lejos.
+  T.zoom = (ctx, A, B, p, tr, W, H) => {
+    const fx = (tr.foco || [.5, .3])[0] * W, fy = (tr.foco || [.5, .3])[1] * H;
+    const e = easeIO(p);
+    ctx.fillStyle = '#05080F'; ctx.fillRect(0, 0, W, H);
+    const za = 1 + 1.6 * e;
+    ctx.save(); ctx.globalAlpha = 1 - e;
+    ctx.translate(fx, fy); ctx.scale(za, za); ctx.translate(-fx, -fy); ctx.drawImage(A, 0, 0); ctx.restore();
+    const zb = .7 + .3 * e;
+    ctx.save(); ctx.globalAlpha = e;
+    ctx.translate(W / 2, H / 2); ctx.scale(zb, zb); ctx.translate(-W / 2, -H / 2); ctx.drawImage(B, 0, 0); ctx.restore();
+  };
+
   window.TRANSICIONES = T;
 })();
 true;

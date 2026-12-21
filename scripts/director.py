@@ -72,7 +72,7 @@ LUGARES = {
 }
 PANICO = ("die dies died dying death dead deadly kill* destroy* explod* explosion* collaps* crush* "
           "danger* threat* extinct* extinction* catastroph* disaster* toxic poison* burn* freez* "
-          "radiation crash* impact* swallow* vanish* lethal survive* doom* apocalyp* "
+          "radiation darkness crash* impact* swallow* vanish* lethal survive* doom* apocalyp* "
           "muer* mata* destru* explot* colaps* peligr* extinc* catastrof* desastre* toxic* "
           "venen* radiacion")
 EUFORIA = ("discover* discovery breakthrough* amazing incredible beautiful wonder* miracle* "
@@ -84,6 +84,25 @@ SELLOS = {"en": {"extinct": "EXTINCT", "explod": "BOOM", "explosion": "BOOM", "i
                  "danger": "DANGER", "lethal": "LETHAL", "classified": "CLASSIFIED"},
           "es": {"extin": "EXTINTO", "explot": "BOOM", "imposible": "IMPOSIBLE", "descubr": "DESCUBRIMIENTO",
                  "peligr": "PELIGRO", "letal": "LETAL", "desconocid": "DESCONOCIDO"}}
+# Visual que ilustra cada escena: el primero de esta lista que aparezca en el texto
+# (los más concretos van antes). Se coloca justo antes de la frase que lo nombra.
+VISUALES = [
+    ("deriva", "flies-off fly-off drift* straight-line hurtl* fling* flung adrift"),
+    ("apagon", "vanish* disappear* switched-off turn-off blink* gone vanishes"),
+    ("supernova", "supernova* explod* explosion* collaps*"),
+    ("agujero", "black-hole* blackhole* event-horizon wormhole*"),
+    ("luz", "sunlight light-travel* light-takes photon* reach* speed-of-light"),
+    ("reloj", "minute minutes second seconds countdown timer clock* hour hours"),
+    ("atomo", "atom atoms atomic particle* electron* proton* quark* nucle*"),
+    ("celula", "cell cells dna bacteri* virus* microb* gene*"),
+    ("cerebro", "brain* neuron* mind memor* dream*"),
+    ("galaxia", "galaxy galaxies milky-way universe cosmos"),
+    ("luna", "moon moons lunar"),
+    ("tierra", "earth planet planets world"),
+    ("estrella", "star stars starlight"),
+    ("sol", "sun solar"),
+]
+
 STOP = {"en": set("the a an and or but of to in on at for with is are was were be been it this that "
                   "they you we he she his her their your our not no".split()),
         "es": set("el la los las un una y o pero de del a al en con por para es son fue era ser lo "
@@ -112,6 +131,7 @@ def _lexico(lista: str) -> tuple[set, list, list]:
 
 
 _LEX = {k: _lexico(v) for k, v in ARQUETIPOS.items()}
+_VIS = [(k, _lexico(v)) for k, v in VISUALES]
 _LUG = {k: _lexico(v) for k, v in LUGARES.items()}
 _PAN, _EUF = _lexico(PANICO), _lexico(EUFORIA)
 
@@ -189,6 +209,7 @@ class EscenaPlan:
     estados: dict = field(default_factory=dict)  # personaje -> estado
     sello: str | None = None
     editoriales: dict = field(default_factory=dict)  # índice de frase -> "* TEXTO"
+    visual: tuple | None = None  # (índice de frase antes de la que aparece, tipo)
 
     @property
     def texto(self) -> str:
@@ -264,7 +285,8 @@ def _mood(texto: str) -> str:
 # ---------------------------------------------------------------- dirección
 
 def dirigir(g: Guion) -> list[EscenaPlan]:
-    planes = [EscenaPlan(fs) for fs in agrupar_frases(g.frases)]
+    # Escenas cortas (6 a 16 palabras): una idea y un visual por escena, como la referencia.
+    planes = [EscenaPlan(fs) for fs in agrupar_frases(g.frases, 6, 16)]
     total = {k: puntuar(" ".join(g.frases), lex) for k, lex in _LEX.items()}
     orden = sorted(total, key=lambda k: -total[k])
     protagonista = orden[0] if total[orden[0]] > 0 else "nova"
@@ -317,6 +339,18 @@ def dirigir(g: Guion) -> list[EscenaPlan]:
                     ultimo_sello = n
                     break
 
+        # Visual: lo más concreto que nombra la escena; si no nombra nada, el anterior sigue
+        # en otra forma (la Tierra, una estrella...) para que nunca quede vacío arriba.
+        for tipo, lex in _VIS:
+            i = next((i for i, f in enumerate(e.frases) if puntuar(f, lex)), None)
+            if i is not None:
+                # Escenas cortas: el visual entra con la escena, así arriba nunca queda vacío.
+                e.visual = (0, tipo)
+                break
+        if not e.visual:
+            previo = next((x.visual[1] for x in reversed(planes[:n]) if x.visual), None)
+            e.visual = (0, {"apagon": "deriva", "sol": "tierra", "luz": "tierra", "reloj": "tierra"}.get(previo, previo or "galaxia"))
+
         # Gráficos editoriales: frases cortas entre comillas y el nombre del canal al final.
         for i, f in enumerate(e.frases):
             m = re.search(r"[\"“«]([^\"”»]{3,40})[\"”»]", f)
@@ -336,6 +370,7 @@ def escribir_md(g: Guion, planes: list[EscenaPlan], audio: str) -> str:
            "volver a subir este archivo: el video se renderiza otra vez con tus cambios.",
            "Personajes: nova, orion, lyra, kai, zara, marina, lumen.",
            "Escenarios: laboratorio, estacion, marte, agujero, sistema, oceano, celula, volcan, luna, observatorio.",
+           "Visuales (línea '> tipo' antes de la frase): " + ", ".join(k for k, _ in VISUALES) + ".",
            "-->", ""]
     for e in planes:
         cab = "## " + " + ".join(f"{p}: {e.estados[p]}" for p in e.personajes) + f" [{e.lugar}]"
@@ -343,6 +378,8 @@ def escribir_md(g: Guion, planes: list[EscenaPlan], audio: str) -> str:
             cab += f" ! {e.sello}"
         out.append(cab)
         for i, f in enumerate(e.frases):
+            if e.visual and e.visual[0] == i:
+                out.append(f"> {e.visual[1]}")
             if i in e.editoriales:
                 out.append(e.editoriales[i])
             out.append(f)
