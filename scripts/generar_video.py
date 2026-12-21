@@ -335,6 +335,7 @@ def _destacados(e: Escena) -> list[dict]:
     return out
 
 
+SONIDO_TRANSICIONES = False
 ORDEN_RESERVA = ["sombra", "parallax", "persiana", "whip", "iris", "flash"]
 
 
@@ -372,10 +373,12 @@ def dirigir_transiciones(planos: list[dict], escenas: list[Escena], objetos: lis
             dur = .8
         pl["transicion"] = {"tipo": tipo, "dur": min(dur, (pl["fin"] - pl["inicio"]) * .5),
                             "dir": 1 if n % 2 else -1, "foco": [.5, .36]}
-        sonidos.append({"whip": ("whoosh", pl["inicio"]), "sombra": ("whoosh", pl["inicio"]),
-                        "persiana": ("whoosh", pl["inicio"]), "parallax": ("whoosh", pl["inicio"]),
-                        "iris": ("brillo", pl["inicio"] + .3),
-                        "flash": ("golpe" if e.mood == "crash" else "brillo", pl["inicio"] + .1)}[tipo])
+        # Behind The Lab: sin efectos de sonido en las transiciones (MIKE, 21-dic: sonaban mal).
+        if SONIDO_TRANSICIONES:
+            sonidos.append({"whip": ("whoosh", pl["inicio"]), "sombra": ("whoosh", pl["inicio"]),
+                            "persiana": ("whoosh", pl["inicio"]), "parallax": ("whoosh", pl["inicio"]),
+                            "iris": ("brillo", pl["inicio"] + .3),
+                            "flash": ("golpe" if e.mood == "crash" else "brillo", pl["inicio"] + .1)}[tipo])
         anterior = tipo
 
 

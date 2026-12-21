@@ -22,6 +22,10 @@
     fuente = fuente.replace(a, b);
     if (fuente === antes) throw new Error('No se pudo mejorar el rostro: el dibujo del elenco cambió (' + String(a).slice(0, 40) + ')');
   }
+  // Behind The Lab: sin el letrero de encima de cada personaje (MIKE, 21-dic).
+  const sinLetrero = fuente.replace(/const badgeY=[\s\S]*?ctx\.fillText\(char\.ticker,0,badgeY-4\);/, '');
+  if (sinLetrero === fuente) throw new Error('No se encontró el letrero del personaje en el elenco');
+  fuente = sinLetrero;
   window.drawCharacter = eval('(' + fuente + ')');
   const ORIGINAL = CAST.map((c) => c.ticker);
   const dinero = (v) => (v < 0 ? '-' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
