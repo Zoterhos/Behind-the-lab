@@ -27,3 +27,9 @@ los personajes y escenarios nuevos.
 Sube a `entrada/` la voz (`video-NN.mp3`) y el guion (`video-NN.txt`) y la Action
 **Pipeline de video** genera el MP4 vertical, el SRT, las miniaturas, los títulos y la
 descripción, y los publica en la Release `video-NN`. Detalles en `entrada/README.md`.
+
+## Voz del canal
+
+ElevenLabs, voz **Jeffery S - Cool, Expressive & Excited** (`voice_id` `xsYWBkbz4Rx81JLaT6yH`),
+modelo `eleven_v4`, una sola toma. Elegida por MIKE el 21-dic-2026: expresiva y entusiasta.
+El `.txt` de `entrada/` va sin etiquetas de voz (los subtítulos salen literalmente de él).
