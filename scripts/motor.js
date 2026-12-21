@@ -314,7 +314,7 @@
     const salida = Math.min(1, (ed.fin - t) / .25), k = easeBack(local / .35);
     let texto = ed.texto;
     const m = /^(-?\$?)([\d,.]+)(.*)$/.exec(texto);
-    if (m && !/[.,]\d/.test(m[2])) {
+    if (m && !/[.,]\d/.test(m[2]) && Number(m[2].replace(/,/g, '')) >= 100) {  // contar hasta 8 se ve raro
       const v = Number(m[2].replace(/,/g, '')) * ease(local / .7);
       texto = m[1] + Math.round(v).toLocaleString('en-US') + m[3];
     }
