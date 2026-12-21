@@ -21,3 +21,9 @@ Usa la misma interfaz que el elenco de Behind The Dollar (`CAST`, `drawCharacter
 `window.ESCENARIOS[nombre](t, mood, W, H, piso)`) para conectarlo después a `scripts/motor.js`.
 Pendiente para el pipeline: que no cargue `rostros.js` con este elenco y que el director conozca
 los personajes y escenarios nuevos.
+
+## Pipeline de video
+
+Sube a `entrada/` la voz (`video-NN.mp3`) y el guion (`video-NN.txt`) y la Action
+**Pipeline de video** genera el MP4 vertical, el SRT, las miniaturas, los títulos y la
+descripción, y los publica en la Release `video-NN`. Detalles en `entrada/README.md`.
