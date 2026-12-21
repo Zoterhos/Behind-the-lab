@@ -15,7 +15,7 @@
 - Planos: 4
 - Transiciones usadas: fundido ×1, zoom ×2
 - Tramos quietos > 1.5 s: 0
-- Tiempos por paso: escenas 0 s, subtítulos 9 s, metadatos y miniaturas 12 s, render 41 s, mezcla y comprobaciones 2 s
+- Tiempos por paso: escenas 0 s, subtítulos 10 s, metadatos y miniaturas 10 s, render 43 s, mezcla y comprobaciones 2 s
 
 ## Errores (0)
 
