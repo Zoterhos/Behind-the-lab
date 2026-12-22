@@ -60,19 +60,35 @@
 
     // Tierra: icosaedro con relieve; el mar es otra esfera que lo cubre en lo bajo.
     P.tierra = new T.Group();
-    const geo = new T.IcosahedronGeometry(1, 5).toNonIndexed();
+    // Continentes reales (mapa_tierra.js): cada cara toma la clase del punto del mapa bajo su centro.
+    const M = window.MAPA_TIERRA, clases = new Uint8Array(M ? M.ancho * M.alto : 0);
+    if (M) {
+      let k = 0;
+      for (const fila of M.filas.split('|')) for (const tramo of fila.split(',')) {
+        const [c, n] = tramo.split(':').map(Number); clases.fill(c, k, k + n); k += n;
+      }
+    }
+    const claseEn = (x, y, z) => {
+      if (!M) return alturaEn(x, y, z) > -.05 ? 1 : 0;
+      const r = Math.hypot(x, y, z), lat = Math.asin(y / r), lon = Math.atan2(x, z);
+      const u = Math.min(M.ancho - 1, Math.floor((lon / (2 * Math.PI) + .5) * M.ancho));
+      const v = Math.min(M.alto - 1, Math.floor((.5 - lat / Math.PI) * M.alto));
+      return clases[v * M.ancho + u];
+    };
+    const PALETA = [[0.2, 0.5, 0.75], [0.38, 0.74, 0.32], [0.93, 0.79, 0.48], [0.97, 0.98, 1], [0.16, 0.55, 0.25], [0.45, 0.6, 0.38]];
+    const geo = new T.IcosahedronGeometry(1, 6).toNonIndexed();
     const v = geo.attributes.position, colores = [];
     const alturaEn = (x, y, z) => .55 * Math.sin(x * 3.1 + 1.7) * Math.cos(z * 2.7) + .45 * Math.sin(y * 4.3 + x * 1.3) + .3 * Math.cos(z * 5.2 - y * 2.1);
     for (let i = 0; i < v.count; i += 3) {
       let cx = 0, cy = 0, cz = 0;
       for (let k = 0; k < 3; k++) { cx += v.getX(i + k); cy += v.getY(i + k); cz += v.getZ(i + k); }
-      cx /= 3; cy /= 3; cz /= 3;
-      const h = alturaEn(cx, cy, cz);
-      let col = h > .6 ? [0.96, 0.92, 0.82] : h > .2 ? [0.36, 0.74, 0.33] : h > -.05 ? [0.93, 0.83, 0.55] : [0.2, 0.5, 0.75];
-      if (Math.abs(cy) > .86) col = [0.97, 0.98, 1];
+      const c = claseEn(cx / 3, cy / 3, cz / 3);
+      const sombra = .93 + .07 * Math.sin(cx * 40 + cz * 31);   // leve variación de tono por cara
+      const col = PALETA[c].map((q) => Math.min(1, q * sombra));
+      const tierra = c !== 0;
       for (let k = 0; k < 3; k++) {
         const x = v.getX(i + k), y = v.getY(i + k), z = v.getZ(i + k);
-        const hh = alturaEn(x, y, z), f = 1 + (hh > -.05 ? .03 + .04 * (hh + .05) : -.02);
+        const f = tierra ? 1.022 + .012 * Math.max(0, alturaEn(x * 2, y * 2, z * 2)) + (c === 3 ? .006 : 0) : .995;
         v.setXYZ(i + k, x * f, y * f, z * f);
         colores.push(...col);
       }
