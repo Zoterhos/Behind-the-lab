@@ -46,12 +46,19 @@ PERSONAJES = {
 TODOS = ["0", "1", "2", "3", "4", "5", "6"]
 LUGARES = ["laboratorio", "estacion", "marte", "agujero", "sistema", "oceano", "celula",
            "volcan", "luna", "observatorio"]
+# Escenarios 3D hechos por código (scripts/mundo3d.js), con los personajes 2D encima.
+LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "superficie", "superficie_vuela",
+              "superficie_vacia"]
+LUGARES += LUGARES_3D
+SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo", .25),
+                "planeta_oceanos": ("ola", .3)}
 # Escenario propio de cada personaje, para sus primeros planos.
 CASA = {"0": "laboratorio", "1": "estacion", "2": "marte", "3": "observatorio",
         "4": "agujero", "5": "oceano", "6": "celula"}
 # Lo que hace un personaje en la escena. Sin indicarlo, se elige según la emoción.
 ACCIONES = {"camina": "camina", "salta": "salta", "celebra": "salta", "tira": "tira",
-            "llora": "llora", "suda": "suda", "abatido": "abatido", "tiembla": "tiembla"}
+            "llora": "llora", "suda": "suda", "abatido": "abatido", "tiembla": "tiembla",
+            "vuela": "vuela", "agarra": "agarra"}
 AUTO = {"win": ["salta", "tira", "camina"], "crash": ["tiembla", "llora", "suda", "abatido"],
         "neutral": ["camina", None]}
 OBJETOS = ["movil", "tarjeta", "billetes"]
@@ -62,12 +69,12 @@ VISUALES = ["sol", "apagon", "tierra", "deriva", "luz", "reloj", "estrella", "su
 # Viaje continuo (como la referencia de MIKE): "> profundidad: 200 m" marca una parada
 # de un descenso al fondo del mar; la cámara baja sin cortes de una a otra.
 VISUALES += ["presion", "vaso"]
-OBJETOS += VISUALES + ["profundidad"]
+OBJETOS += VISUALES + ["profundidad", "globo"]
 # Una sola toma por escena con un movimiento de cámara lento, y fundidos entre escenas.
 CAMARA_CONTINUA = True
 TRANSICIONES_ALIAS = {"persiana": "persiana", "whip": "whip", "barrido": "whip", "iris": "iris", "foco": "iris",
                       "parallax": "parallax", "empuje": "parallax", "sombra": "sombra", "flash": "flash",
-                      "destello": "flash", "fundido": "fundido", "zoom": "zoom"}
+                      "destello": "flash", "fundido": "fundido", "zoom": "zoom", "corte": "corte"}
 UNIDADES = {"years", "year", "months", "month", "days", "times", "percent", "x", "años", "meses",
             "dias", "veces", "por", "million", "millones", "billion", "trillion", "light-years", "light",
             "kilometers", "km", "miles", "meters", "feet", "degrees", "seconds", "minutes", "hours",
@@ -361,6 +368,10 @@ def dirigir_transiciones(planos: list[dict], escenas: list[Escena], objetos: lis
             # Behind The Lab: fundido suave; "zoom a través" en los giros fuertes.
             tipo = e.transicion or ("zoom" if e.sello or (e.mood != ep.mood and "crash" in (e.mood, ep.mood))
                                     else "fundido")
+            if tipo == "corte":  # corte seco, como los de la referencia
+                pl["transicion"] = None
+                anterior = tipo
+                continue
             pl["transicion"] = {"tipo": tipo, "dur": min(.9, (pl["fin"] - pl["inicio"]) * .4),
                                 "dir": 1, "foco": [.5, .27]}
             anterior = tipo
@@ -412,6 +423,7 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
 
     planos, sellos, subtitulos, sonidos, objetos, editoriales = [], [], [], [], [], []
     visuales: list[dict] = []
+    globos: list[dict] = []
     paradas: list[dict] = []
     viaje = any(ob["tipo"] == "profundidad" for e in escenas for ob in e.objetos)
     saldos: dict[str, float] = {}  # último saldo mostrado de cada personaje
@@ -475,6 +487,7 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
                 "tipo": tipo, "foco": foco,
                 "mov": MOVIMIENTOS[n_plano % len(MOVIMIENTOS)], "escena": escenas.index(e), "primero": j == 0,
                 "entra": j == 0 and [f["id"] for f in figuras] != ids_anteriores,
+                "arranque": .45 if e.sello else None,
                 "dir": 1 if n_plano % 2 else -1, "semilla": n_plano * 17 + 3,
             })
             planos[-1]["_ids"] = [f["id"] for f in figuras]
@@ -485,6 +498,17 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
                 t0 = _momento(e, ob["pos"])
                 paradas.append({"inicio": t0, "valor": int(cifra)})
                 sonidos.append(("sonar", t0 + .5))
+        if e.lugar in SONIDO_LUGAR:
+            nombre_s, dt = SONIDO_LUGAR[e.lugar]
+            sonidos.append((nombre_s, e.inicio + dt))
+        for _, _, _, acc in e.personajes:
+            if acc == "vuela":
+                sonidos.append(("zas", e.inicio + .3))
+        for ob in e.objetos:
+            if ob["tipo"] == "globo":
+                ini = _momento(e, ob["pos"])
+                globos.append({"inicio": ini, "fin": e.fin, "titulo": ob["titulo"], "escena": escenas.index(e)})
+                sonidos.append(("pop", ini))
         vis = [ob for ob in e.objetos if ob["tipo"] in VISUALES]
         for k, ob in enumerate(vis):
             ini = max(_momento(e, ob["pos"]) - .25, e.inicio)
@@ -494,7 +518,7 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
                             "presion": ("presion", ini + .3), "vaso": ("crujido", ini + 1.0)}
                            .get(ob["tipo"], ("brillo", ini + .15)))
         for ob in e.objetos:
-            if ob["tipo"] in VISUALES or ob["tipo"] == "profundidad":
+            if ob["tipo"] in VISUALES or ob["tipo"] in ("profundidad", "globo"):
                 continue
             ini = _momento(e, ob["pos"])
             dur = 2.6 if ob["tipo"] == "billetes" else 2.0
@@ -546,7 +570,8 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
 
     return {"ancho": ancho, "alto": alto, "planos": planos, "sellos": sellos,
             "subtitulos": subtitulos, "sonidos": sonidos, "objetos": objetos,
-            "editoriales": editoriales, "visuales": visuales,
+            "editoriales": editoriales, "visuales": visuales, "globos": globos,
+            "sub_y": .2 if any(pl["lugar"] in LUGARES_3D for pl in planos) else None,
             "viaje": {"tipo": "oceano", "paradas": paradas} if viaje else None}
 
 
@@ -568,7 +593,7 @@ def renderizar_imagen(html: Path, montaje: dict, desde: float, hasta: float, des
         pagina.add_init_script("window.requestAnimationFrame = () => 0;")
         pagina.goto(html.resolve().as_uri())
         pagina.evaluate("document.fonts.ready")
-        for js in ("transiciones.js", "motor.js"):  # los escenarios vienen en el HTML
+        for js in ("vendor/three.min.js", "mundo3d.js", "transiciones.js", "motor.js"):  # escenarios 2D en el HTML
             pagina.evaluate((Path(__file__).parent / js).read_text(encoding="utf-8"))
         pagina.evaluate("tl => __configurar(tl)", montaje)
         for cuadro in range(total):
@@ -679,8 +704,39 @@ def efectos_de_sonido(sonidos: list, duracion: float, destino: Path, tasa: int =
             out[a:a + m] += r.standard_normal(m) * np.hanning(m) * r.uniform(.2, .5)
         return out * .8
 
+    def frenazo():
+        # Chirrido de frenos que baja de tono.
+        n = int(1.2 * tasa)
+        t = np.arange(n) / tasa
+        f = 1900 - 700 * t
+        chir = np.sin(2 * np.pi * np.cumsum(f) / tasa) * (1 + .5 * np.sin(2 * np.pi * 37 * t))
+        return (chir * .18 + ruido_filtrado(n, .3, 3) * .1) * env(n, .03, .5)
+
+    def zas():
+        # Silbato de dibujos animados que sube: alguien sale volando.
+        n = int(.7 * tasa)
+        t = np.arange(n) / tasa
+        f = 500 + 1600 * (t / .7) ** 1.5
+        return np.sin(2 * np.pi * np.cumsum(f) / tasa) * np.hanning(n) * .3
+
+    def pop():
+        n = int(.18 * tasa)
+        t = np.arange(n) / tasa
+        f = 300 + 900 * np.exp(-t * 40)
+        return np.sin(2 * np.pi * np.cumsum(f) / tasa) * env(n, .002, .04) * .5
+
+    def estruendo():
+        n = int(1.8 * tasa)
+        g = np.zeros(n); b = golpe(); g[:len(b)] = b[:n]
+        return ruido_filtrado(n, .03, 8) * .5 * env(n, .05, .7) + g * .8
+
+    def ola():
+        n = int(2.4 * tasa)
+        t = np.arange(n) / tasa
+        return ruido_filtrado(n, .05, 4) * np.sin(np.pi * t / 2.4) ** 2 * .45
+
     soplos = [soplo(k, f) for k, f in enumerate((1.0, 1.122, .891))]
-    banco = {"golpe": golpe(), "brillo": brillo(), "caja": caja(), "chapuzon": chapuzon(),
+    banco = {"frenazo": frenazo(), "zas": zas(), "pop": pop(), "estruendo": estruendo(), "ola": ola(),"golpe": golpe(), "brillo": brillo(), "caja": caja(), "chapuzon": chapuzon(),
              "sonar": sonar(), "presion": presion(), "crujido": crujido()}
     pista = np.zeros(int((duracion + 2) * tasa))
     ultimo, n_soplo = -1.0, 0

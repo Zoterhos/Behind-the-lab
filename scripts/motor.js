@@ -272,6 +272,11 @@
   // Dónde va cada personaje según el tipo de plano.
   function colocar(plano) {
     const cs = plano.personajes;
+    const an = window.MUNDO3D && MUNDO3D.ancla;
+    if (an && plano.lugar.startsWith('planeta')) {
+      // Diminuto, de pie sobre el planeta: la escala cuenta el chiste.
+      return cs.map((c, i) => ({ c, x: an.x + (i - (cs.length - 1) / 2) * 90, y: an.y + 6, s: .42, fijo: true }));
+    }
     if (TL.viaje) {
       const s = cs.length > 1 ? 1.25 : 1.4;
       return cs.map((c, i) => ({ c, x: cs.length > 1 ? W * (.32 + .36 * i) : W / 2, y: H * .9, s }));
@@ -305,8 +310,12 @@
     ctx.save();
     const zf = (1 + (zoom - 1) * .5) * (1 + .12 * empuje);
     ctx.translate(W / 2 + dx * .4, H / 2 + dy * .4); ctx.scale(zf, zf); ctx.translate(-W / 2, -H / 2);
+    const es3d = window.MUNDO3D && MUNDO3D.escenarios.includes(plano.lugar);
     if (TL.viaje) oceano(t, profundidadEn(t));
-    else fondo(plano.mood, t, plano.semilla, plano.lugar);
+    else if (es3d) {
+      MUNDO3D.dibujar(ctx, plano.lugar, t, t - plano.escena_inicio, W, H, { arranque: plano.arranque });
+      efectos3d(plano, t, t - plano.escena_inicio);
+    } else fondo(plano.mood, t, plano.semilla, plano.lugar);
     if (!TL.viaje) for (const v of TL.visuales || []) if (v.escena === plano.escena) visual(v, t);
     ctx.restore();
 
@@ -325,7 +334,7 @@
         ch.tickerColor = v < 0 ? '#ef4444' : c.saldo > c.antes ? '#22c55e' : c.saldo < c.antes ? '#f97316' : null;
       } else { ch.ticker = ORIGINAL[Number(c.id)]; ch.tickerColor = null; }
       // Al empezar la escena entran caminando desde los lados.
-      const k = TL.viaje || plano.entra === false ? 1 : ease(desdeEscena / .7);
+      const k = TL.viaje || plano.entra === false || lista[0].fijo ? 1 : ease(desdeEscena / .7);
       const lado = lista.length === 1 ? (plano.dir > 0 ? 1 : -1) : (i < lista.length / 2 ? -1 : 1);
       let px = x + (1 - k) * lado * W * .75, py = y;
       if (k < 1) py -= Math.abs(Math.sin(desdeEscena * 14)) * 28 * s;
@@ -342,6 +351,67 @@
     ctx.restore();
   }
 
+  // Efectos 2D encima de los escenarios 3D: chispas del frenazo, calor y nieve, rayas de viento.
+  function efectos3d(plano, t, local) {
+    const an = window.MUNDO3D && MUNDO3D.ancla;
+    if (plano.lugar === 'planeta_para' && an && local > 1.15 && local < 2.4) {
+      const f = (local - 1.15) / 1.25;
+      for (let k = 0; k < 26; k++) {
+        const a = -Math.PI * (.1 + .8 * rnd(k)), v = 300 + 500 * rnd(k * 3);
+        const x = an.cx + Math.cos(a) * (an.cy - an.y) * 1.02, y = an.cy + Math.sin(a) * (an.cy - an.y) * 1.02;
+        ctx.strokeStyle = `rgba(255,${180 + 60 * rnd(k)},60,${1 - f})`; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * v * f, y + Math.sin(a) * v * f); ctx.lineTo(x + Math.cos(a) * v * (f + .08), y + Math.sin(a) * v * (f + .08)); ctx.stroke();
+      }
+      ctx.save(); ctx.translate(an.cx, an.y - 120); ctx.rotate(-.12);
+      ctx.font = '900 110px Montserrat, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 16; ctx.strokeStyle = TINTA;
+      ctx.globalAlpha = Math.min(1, (local - 1.15) / .15) * (1 - Math.max(0, (local - 2.1) / .3));
+      ctx.strokeText('SCREECH!', 0, 0); ctx.fillStyle = '#ffd23f'; ctx.fillText('SCREECH!', 0, 0);
+      ctx.restore();
+    }
+    if (plano.lugar === 'planeta_dia' && an) {
+      // Lado del sol: ondas de calor. Lado oscuro: copos de nieve.
+      for (let k = 0; k < 5; k++) {
+        const f = (t * .6 + k / 5) % 1;
+        ctx.strokeStyle = `rgba(255,120,40,${.6 * (1 - f)})`; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(an.cx + 250, an.cy - 80, 80 + f * 260, -1.2, .6); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(230,245,255,.9)';
+      for (let k = 0; k < 40; k++) {
+        const x = an.cx - 520 + rnd(k) * 420 + Math.sin(t + k) * 15, y = ((rnd(k * 3) * H + t * 90) % (H * .7)) + H * .15;
+        ctx.beginPath(); ctx.arc(x, y, 4 + 3 * rnd(k * 5), 0, 7); ctx.fill();
+      }
+    }
+    if (plano.lugar === 'superficie_vuela' || plano.lugar === 'superficie_vacia') {
+      // Rayas de viento a 1,600 km/h.
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineCap = 'round';
+      for (let k = 0; k < 16; k++) {
+        const y = H * (.15 + .7 * rnd(k * 7)), largo = 160 + 260 * rnd(k);
+        const x = ((rnd(k * 3) * W * 2 + t * 2600) % (W * 2)) - W * .5;
+        ctx.lineWidth = 4 + 5 * rnd(k * 9); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + largo, y); ctx.stroke();
+      }
+    }
+  }
+
+  // Globo de pensamiento con lo que imagina el personaje (aquí: agarrarse a un poste).
+  function globo(g, t) {
+    const local = t - g.inicio;
+    if (local < 0 || t > g.fin) return;
+    const k = easeBack(local / .35), cx = W * .5, cy = H * .38;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k);
+    for (const [x, y, r] of [[-40, 300, 22], [-10, 250, 34]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); contorno(6); }
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ctx.arc(Math.cos(a) * 250, Math.sin(a) * 170, 70, a - 1.2, a + 1.2); }
+    ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); contorno(8);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 270, 190, 0, 0, 7); ctx.clip();
+    // Dentro: el personaje abrazado a un poste, muy tranquilo.
+    ctx.fillStyle = '#8a6a4a'; ctx.fillRect(30, -150, 26, 300); ctx.strokeStyle = TINTA; ctx.lineWidth = 6; ctx.strokeRect(30, -150, 26, 300);
+    const ch = CAST[Number((TL.planos.find((p) => p.escena === g.escena) || TL.planos[0]).personajes[0].id)];
+    currentMood = 'win';
+    drawCharacter(ch, 0, 150 + Math.sin(t * 4) * 4, .62, true);
+    ctx.restore();
+    ctx.restore();
+  }
+
   function burbujas(x, y, t, i) {
     for (let k = 0; k < 7; k++) {
       const f = (t * .7 + k / 7 + i * .3) % 1;
@@ -353,6 +423,22 @@
   // ---- Acciones: lo que hace cada personaje dentro del plano.
   function accion(nombre, ch, px, py, s, t, local, plano, i) {
     if (TL.viaje && (nombre === 'abatido' || nombre === 'llora')) nombre = 'suda';  // bajo el agua no hay nube de lluvia
+    if (nombre === 'vuela') {
+      // Sale disparado de lado dando vueltas, como un muñeco.
+      const f = Math.min(1, Math.max(0, local - .3) / 1.1);
+      ctx.save(); ctx.translate(px + f * f * W * 1.3, py - Math.sin(f * Math.PI) * 420 - f * 200);
+      ctx.rotate(f * 9); ctx.translate(0, -200 * s);
+      drawCharacter(ch, 0, 200 * s, s, true); ctx.restore();
+      return;
+    }
+    if (nombre === 'agarra') {
+      // Se agarra a un poste que no aguanta: queda estirado como bandera con el viento.
+      const tiron = Math.max(0, local - (plano.arranque || 99));
+      const x = px - 120 + tiron * tiron * W * 1.6, y = py - Math.min(tiron * 3, 1) * 300;
+      ctx.save(); ctx.translate(x, y - 320 * s); ctx.rotate(-Math.PI / 2 + .25 + Math.sin(t * 30) * .06 + tiron * 6);
+      drawCharacter(ch, 0, 320 * s, s, true); ctx.restore();
+      return;
+    }
     const dur = plano.fin - plano.inicio;
     let sy = 1, rot = 0;
     if (nombre === 'camina') { px += (local / dur - .5) * 260 * (plano.dir || 1); py -= Math.abs(Math.sin(t * 9 + i)) * 16 * s; }
@@ -726,6 +812,18 @@
     if (local < 0 || t > st.fin) return;
     const k = easeBack(local / .22), alfa = Math.min(1, (st.fin - t) / .2);
     ctx.save(); ctx.globalAlpha = alfa;
+    if (TL.sub_y) {
+      // Sello de caricatura: grande, rojo, con contorno negro, en medio de la acción.
+      ctx.translate(W / 2, H * .46); ctx.rotate(-.14); ctx.scale(2.6 - 1.6 * k, 2.6 - 1.6 * k);
+      ctx.font = '900 250px Montserrat, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const a2 = ctx.measureText(st.texto).width + 110;
+      rr(-a2 / 2, -150, a2, 300, 40); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 16; ctx.strokeStyle = TINTA; ctx.stroke();
+      rr(-a2 / 2 + 22, -128, a2 - 44, 256, 28); ctx.lineWidth = 12; ctx.strokeStyle = '#e0243b'; ctx.stroke();
+      ctx.lineWidth = 20; ctx.strokeStyle = TINTA; ctx.strokeText(st.texto, 0, 12);
+      ctx.fillStyle = '#e0243b'; ctx.fillText(st.texto, 0, 12);
+      ctx.restore();
+      return;
+    }
     ctx.translate(W / 2, H * .2); ctx.rotate(-.12); ctx.scale(2.4 - 1.4 * k, 2.4 - 1.4 * k);
     ctx.font = '900 120px Montserrat, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const ancho = ctx.measureText(st.texto).width + 80;
@@ -738,7 +836,7 @@
   // suena resaltada. Entra con un pequeño impulso y no parpadea entre bloques.
   function subtitulo(g, t) {
     if (t < g.inicio || t > g.fin) return;
-    const y0 = H * (W < H ? (TL.viaje ? .2 : .47) : .86), maxAncho = W - 110;
+    const y0 = H * (W < H ? (TL.sub_y || (TL.viaje ? .2 : .47)) : .86), maxAncho = W - 110;
     ctx.save(); ctx.textBaseline = 'middle';
     // Tamaño que hace caber la línea más larga (hasta 42 caracteres).
     let tam = W < H ? 62 : 54;
@@ -786,7 +884,8 @@
     ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.globalAlpha = .3; ctx.fillStyle = ctx.createPattern(grainCanvas, 'repeat');
     ctx.translate((t * 613) % 256, (t * 331) % 256); ctx.fillRect(-256, -256, W + 512, H + 512); ctx.restore();
-    if (plano.mood === 'crash' && Math.sin(t * 9) > .6) { ctx.fillStyle = 'rgba(220,38,38,.12)'; ctx.fillRect(0, 0, W, H); }
+    const es3d = window.MUNDO3D && MUNDO3D.escenarios.includes(plano.lugar);
+    if (plano.mood === 'crash' && !es3d && Math.sin(t * 9) > .6) { ctx.fillStyle = 'rgba(220,38,38,.12)'; ctx.fillRect(0, 0, W, H); }
   }
 
   window.__cuadro = (t) => {
@@ -814,6 +913,7 @@
       for (const v of TL.visuales || []) visualViaje(v, t);
       indicadorProfundidad(t);
     }
+    for (const g of TL.globos || []) globo(g, t);
     for (const ob of TL.objetos || []) objeto(ob, t);
     for (const ed of TL.editoriales || []) editorial(ed, t);
     for (const st of TL.sellos) sello(st, t);

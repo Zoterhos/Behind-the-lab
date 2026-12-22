@@ -154,7 +154,7 @@ def miniaturas(html: Path, cfg: dict, carpeta: Path) -> list[str]:
             const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
             const f = new FontFace(n, bin.buffer, {weight: '100 900'}); await f.load(); document.fonts.add(f); } }""",
                     fuentes)
-        for js in ("transiciones.js", "motor.js", "miniatura.js"):
+        for js in ("vendor/three.min.js", "mundo3d.js", "transiciones.js", "motor.js", "miniatura.js"):
             pg.evaluate((Path(__file__).parent / js).read_text(encoding="utf-8"))
         for nombre, (w, h) in {"thumbnail-16x9.png": (1280, 720), "thumbnail-9x16.png": (1080, 1920)}.items():
             datos = pg.evaluate("c => __miniatura_auto(c)", dict(cfg, ancho=w, alto=h))
