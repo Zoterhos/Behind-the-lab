@@ -47,11 +47,13 @@ TODOS = ["0", "1", "2", "3", "4", "5", "6"]
 LUGARES = ["laboratorio", "estacion", "marte", "agujero", "sistema", "oceano", "celula",
            "volcan", "luna", "observatorio"]
 # Escenarios 3D hechos por código (scripts/mundo3d.js), con los personajes 2D encima.
-LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "superficie", "superficie_vuela",
-              "superficie_vacia"]
+LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "planeta_gira", "planeta_luna", "planeta_tambalea",
+              "planeta_frena", "superficie", "superficie_vuela", "superficie_vacia", "superficie_calor",
+              "superficie_hielo", "superficie_noche", "playa", "playa_quieta"]
 LUGARES += LUGARES_3D
 SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo", .25),
-                "planeta_oceanos": ("ola", .3)}
+                "planeta_oceanos": ("ola", .3), "planeta_luna": ("pop", .45), "playa": ("ola", .2),
+                "playa_quieta": ("ola", .2)}
 # Escenario propio de cada personaje, para sus primeros planos.
 CASA = {"0": "laboratorio", "1": "estacion", "2": "marte", "3": "observatorio",
         "4": "agujero", "5": "oceano", "6": "celula"}
