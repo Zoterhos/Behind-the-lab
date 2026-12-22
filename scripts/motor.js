@@ -27,6 +27,14 @@
   if (sinLetrero === fuente) throw new Error('No se encontró el letrero del personaje en el elenco');
   fuente = sinLetrero;
   window.drawCharacter = eval('(' + fuente + ')');
+  // Personajes ya pasados a 3D (personaje3d.js): mismo sitio y escala que el dibujo 2D.
+  const dibujo2D = window.drawCharacter;
+  window.drawCharacter = (ch, cx, cy, s, spot) => {
+    if (window.PERS3D && PERS3D.tiene(ch)) {
+      return PERS3D.dibujar(ctx, ch, cx, cy, s, { mood: currentMood, t: time, pose: window.__pose3d, camina: window.__camina3d });
+    }
+    return dibujo2D(ch, cx, cy, s, spot);
+  };
   const ORIGINAL = CAST.map((c) => c.ticker);
   const dinero = (v) => (v < 0 ? '-' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
 
@@ -346,6 +354,7 @@
         if (t < 1.1) py -= (1 - ease(t / 1.1)) * H * .9;
         burbujas(px, py - 400 * s, t, i);
       }
+      window.__entrando = k < 1;
       accion(c.accion, ch, px, py, s, t, local, plano, i);
     });
     ctx.restore();
@@ -428,7 +437,7 @@
       const f = Math.min(1, Math.max(0, local - .3) / 1.1);
       ctx.save(); ctx.translate(px + f * f * W * 1.3, py - Math.sin(f * Math.PI) * 420 - f * 200);
       ctx.rotate(f * 9); ctx.translate(0, -200 * s);
-      drawCharacter(ch, 0, 200 * s, s, true); ctx.restore();
+      window.__pose3d = 'vuela'; drawCharacter(ch, 0, 200 * s, s, true); window.__pose3d = null; ctx.restore();
       return;
     }
     if (nombre === 'agarra') {
@@ -436,7 +445,7 @@
       const tiron = Math.max(0, local - (plano.arranque || 99));
       const x = px - 120 + tiron * tiron * W * 1.6, y = py - Math.min(tiron * 3, 1) * 300;
       ctx.save(); ctx.translate(x, y - 320 * s); ctx.rotate(-Math.PI / 2 + .25 + Math.sin(t * 30) * .06 + tiron * 6);
-      drawCharacter(ch, 0, 320 * s, s, true); ctx.restore();
+      window.__pose3d = 'agarra'; drawCharacter(ch, 0, 320 * s, s, true); window.__pose3d = null; ctx.restore();
       return;
     }
     const dur = plano.fin - plano.inicio;
@@ -446,7 +455,7 @@
     if (nombre === 'tiembla') px += Math.sin(t * 70 + i) * 6 * s;
     if (nombre === 'abatido') { sy = .86; rot = -.06; }
     ctx.save(); ctx.translate(px, py); ctx.rotate(rot); ctx.scale(1, sy);
-    drawCharacter(ch, 0, 0, s, true);
+    window.__camina3d = nombre === 'camina' || window.__entrando; drawCharacter(ch, 0, 0, s, true); window.__camina3d = false;
     ctx.restore();
     const cabeza = py - 392 * s * sy + 12 * s;
     if (nombre === 'tira') {
