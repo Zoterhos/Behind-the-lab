@@ -368,14 +368,17 @@ def dirigir_transiciones(planos: list[dict], escenas: list[Escena], objetos: lis
         e, ep = escenas[pl["escena"]], escenas[prev["escena"]]
         if CAMARA_CONTINUA:
             # Behind The Lab: fundido suave; "zoom a través" en los giros fuertes.
-            tipo = e.transicion or ("zoom" if e.sello or (e.mood != ep.mood and "crash" in (e.mood, ep.mood))
-                                    else "fundido")
+            # MIKE 22-dic: transiciones más enganchadoras y rápidas: zoom a través y barrido (whip),
+            # alternando, sin repetir; el fundido queda para cuando se pide.
+            tipo = e.transicion or ("zoom" if e.sello else ("whip" if anterior == "zoom" else "zoom"))
+            if tipo == anterior and tipo != "corte":
+                tipo = "whip" if tipo == "zoom" else "zoom"
             if tipo == "corte":  # corte seco, como los de la referencia
                 pl["transicion"] = None
                 anterior = tipo
                 continue
-            pl["transicion"] = {"tipo": tipo, "dur": min(.9, (pl["fin"] - pl["inicio"]) * .4),
-                                "dir": 1, "foco": [.5, .27]}
+            pl["transicion"] = {"tipo": tipo, "dur": min(.45 if tipo != "fundido" else .7, (pl["fin"] - pl["inicio"]) * .35),
+                                "dir": 1 if n % 2 else -1, "foco": [.5, .45]}
             anterior = tipo
             continue
         if pl["primero"]:

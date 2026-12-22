@@ -882,10 +882,35 @@
   function lienzo() { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
 
   // Un plano completo (escenario, personajes, acabado), sin textos encima.
+  // Cámara dinámica (MIKE, 22-dic): dentro de cada escena la cámara no se queda quieta.
+  // En la superficie abre y luego se acerca de golpe a la cara del personaje (o al torso, alternando);
+  // en el planeta empuja hacia el personaje de la cima. Subtítulos y tarjetas no se mueven.
+  function camaraDinamica(plano, local) {
+    if (!(window.MUNDO3D && MUNDO3D.escenarios.includes(plano.lugar))) return null;
+    const dur = plano.fin - plano.inicio, k = TL.planos.indexOf(plano);
+    const fino = (x) => Math.min(Math.max(x, 0), 1), suave = (x) => { x = fino(x); return x * x * (3 - 2 * x); };
+    if (plano.lugar.startsWith('planeta')) {
+      const an = MUNDO3D.ancla; if (!an) return null;
+      return { z: 1 + .32 * suave(local / dur) + .5 * suave((local - dur * .55) / .35) * (k % 2), fx: an.x, fy: an.y - 70, cx: W / 2, cy: H * .48, p: suave(local / dur) };
+    }
+    const acc = (plano.personajes[0] || {}).accion;
+    const fx = W / 2, cara = H * .965 - 700, torso = H * .965 - 520;
+    if (acc === 'vuela' || acc === 'agarra' || dur < 1.5) return { z: 1 + .06 * local, fx, fy: H * .55, cx: fx, cy: H * .55, p: 0 };
+    const inicio = Math.min(dur * .38, 1.1), p = suave((local - inicio) / .26);
+    const fy = k % 2 ? torso : cara, zmax = k % 2 ? 1.45 : 1.85;
+    return { z: 1 + (zmax - 1) * p + .03 * local, fx, fy, cx: fx, cy: fy + (H * .6 - fy) * p, p };
+  }
+
   function dibujarPlano(plano, t, empuje = 0) {
     const local = t - plano.inicio;
     ctx.save();
     if (plano.mood === 'crash') ctx.translate(Math.sin(t * 9) * 3, Math.cos(t * 7) * 2);
+    const cam = camaraDinamica(plano, local);
+    if (cam) {
+      // El foco va de su sitio al punto de llegada mientras la cámara se acerca.
+      const cx = cam.fx + (cam.cx - cam.fx) * cam.p, cy = cam.fy + (cam.cy - cam.fy) * cam.p;
+      ctx.translate(cx, cy); ctx.scale(cam.z, cam.z); ctx.translate(-cam.fx, -cam.fy);
+    }
     personajes(plano, t, local, empuje);
     ctx.restore();
     const v = ctx.createRadialGradient(W / 2, H / 2, W * .45, W / 2, H / 2, H * .75);

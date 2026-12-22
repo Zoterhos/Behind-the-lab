@@ -8,7 +8,7 @@
   if (!window.THREE) return;
   const T = THREE;
   const TINTA = 0x0a0712;
-  const ANCHO = 640, ALTO = 960;           // lienzo del personaje
+  const ANCHO = 800, ALTO = 1200;          // con margen para los primeros planos           // lienzo del personaje
   const VISTA_ALTO = 5.6, PIES = .3;       // unidades de mundo que caben de alto; pies sobre el borde
   const UNIDAD = ALTO / VISTA_ALTO;        // px del lienzo por unidad (1 unidad = 100 del dibujo 2D)
 

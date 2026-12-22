@@ -287,8 +287,8 @@ def _mood(texto: str) -> str:
 # ---------------------------------------------------------------- dirección
 
 def dirigir(g: Guion) -> list[EscenaPlan]:
-    # Escenas cortas (6 a 16 palabras): una idea y un visual por escena, como la referencia.
-    planes = [EscenaPlan(fs) for fs in agrupar_frases(g.frases, 6, 16)]
+    # Escenas cortas (4 a 10 palabras, MIKE 22-dic: más cortas y dinámicas): una idea por escena.
+    planes = [EscenaPlan(fs) for fs in agrupar_frases(g.frases, 4, 10)]
     # Viaje al fondo del mar: dos o más profundidades en metros y tema de océano.
     texto_todo = " ".join(g.frases)
     hondo = re.findall(r"(\d[\d,]*)\s*(?:meters|metres|metros)\b", texto_todo, re.I)
