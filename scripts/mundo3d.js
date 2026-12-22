@@ -46,7 +46,24 @@
   const P = {};
   function crearPlaneta() {
     P.escena = new T.Scene();
-    P.escena.background = new T.Color(0x05080f);
+    P.escena.background = (() => {
+      // Fondo de espacio profundo: nebulosas suaves y estrellas de varios tamaños y colores.
+      const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+      const g = c.getContext('2d');
+      g.fillStyle = '#04060e'; g.fillRect(0, 0, c.width, c.height);
+      for (const [x, y, r, col] of [[200, 400, 700, 'rgba(90,60,180,.30)'], [900, 1300, 800, 'rgba(30,110,170,.28)'], [600, 1800, 600, 'rgba(150,50,140,.22)'], [850, 250, 500, 'rgba(40,150,160,.18)']]) {
+        const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+      }
+      for (let q = 0; q < 1400; q++) {
+        const x = rnd(q * 1.3) * c.width, y = rnd(q * 2.7 + 5) * c.height, r = rnd(q * 4.1) < .93 ? .6 + rnd(q) * 1.4 : 2 + rnd(q) * 2;
+        g.fillStyle = ['#ffffff', '#cfe8ff', '#fff1c9', '#ffd6e8'][q % 4]; g.globalAlpha = .5 + rnd(q * 9) * .5;
+        g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        if (r > 2) { g.globalAlpha = .35; g.fillRect(x - r * 4, y - .7, r * 8, 1.4); g.fillRect(x - .7, y - r * 4, 1.4, r * 8); }
+      }
+      g.globalAlpha = 1;
+      const tx = new T.CanvasTexture(c); return tx;
+    })();
     P.camara = new T.PerspectiveCamera(40, 9 / 16, .1, 200);
     // Estrellas.
     const pos = [];
@@ -55,60 +72,67 @@
       pos.push(Math.sqrt(1 - u * u) * Math.cos(a) * r, u * r, Math.sqrt(1 - u * u) * Math.sin(a) * r);
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    P.estrellas = new T.Points(g, new T.PointsMaterial({ color: 0xdff4ff, size: .22, sizeAttenuation: true }));
+    P.estrellas = new T.Points(g, new T.PointsMaterial({ color: 0xdff4ff, size: .45, sizeAttenuation: true }));
     P.escena.add(P.estrellas);
 
-    // Tierra: icosaedro con relieve; el mar es otra esfera que lo cubre en lo bajo.
+    // Tierra con los continentes reales; el mar aparte solo para cuando se mueve el agua.
     P.tierra = new T.Group();
-    // Continentes reales (mapa_tierra.js): cada cara toma la clase del punto del mapa bajo su centro.
-    const M = window.MAPA_TIERRA, clases = new Uint8Array(M ? M.ancho * M.alto : 0);
-    if (M) {
-      let k = 0;
-      for (const fila of M.filas.split('|')) for (const tramo of fila.split(',')) {
-        const [c, n] = tramo.split(':').map(Number); clases.fill(c, k, k + n); k += n;
+    // Continentes reales (mapa_tierra.js, Natural Earth): textura con costas suaves, aguas someras
+    // claras en la orilla, selvas, desiertos y hielo; sombreado de caricatura encima.
+    const M = window.MAPA_TIERRA;
+    const textura = (fondoMar) => {
+      const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
+      const g = c.getContext('2d');
+      g.fillStyle = fondoMar; g.fillRect(0, 0, c.width, c.height);
+      if (M) {
+        const mk = (colorDe) => {
+          const im = new ImageData(M.ancho, M.alto); let k = 0;
+          for (const fila of M.filas.split('|')) for (const tramo of fila.split(',')) {
+            const [cl, n] = tramo.split(':').map(Number);
+            const col = colorDe(cl);
+            for (let q = 0; q < n; q++, k++) if (col) { im.data[k * 4] = col[0]; im.data[k * 4 + 1] = col[1]; im.data[k * 4 + 2] = col[2]; im.data[k * 4 + 3] = 255; }
+          }
+          const cv = document.createElement('canvas'); cv.width = M.ancho; cv.height = M.alto; cv.getContext('2d').putImageData(im, 0, 0);
+          return cv;
+        };
+        const PAL = [null, [86, 170, 66], [214, 164, 88], [246, 250, 255], [38, 128, 62], [104, 140, 88]];
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        // Aguas someras: halo claro alrededor de las costas.
+        g.save(); g.filter = 'blur(10px)'; g.globalAlpha = .8;
+        g.drawImage(mk((cl) => cl ? [120, 214, 240] : null), 0, 0, c.width, c.height); g.restore();
+        // Capa de tierra con manchas de relieve (solo sobre tierra).
+        const capa = document.createElement('canvas'); capa.width = c.width; capa.height = c.height;
+        const cg = capa.getContext('2d'); cg.imageSmoothingEnabled = true; cg.imageSmoothingQuality = 'high';
+        cg.drawImage(mk((cl) => PAL[cl]), 0, 0, c.width, c.height);
+        cg.globalCompositeOperation = 'source-atop'; cg.globalAlpha = .16;
+        for (let q = 0; q < 3000; q++) { cg.fillStyle = q % 2 ? '#1f5a2a' : '#fff6d0'; cg.beginPath(); cg.arc(rnd(q) * c.width, rnd(q + 77) * c.height, 2 + rnd(q * 3) * 7, 0, 7); cg.fill(); }
+        g.drawImage(capa, 0, 0);
+        // Borde de costa oscuro y fino, como el contorno de los personajes.
+        g.save(); g.globalCompositeOperation = 'destination-over'; g.filter = 'blur(1.5px)';
+        g.drawImage(mk((cl) => cl ? [30, 60, 40] : null), -1, -1, c.width + 2, c.height + 2); g.restore();
       }
-    }
-    const claseEn = (x, y, z) => {
-      if (!M) return alturaEn(x, y, z) > -.05 ? 1 : 0;
-      const r = Math.hypot(x, y, z), lat = Math.asin(y / r), lon = Math.atan2(x, z);
-      const u = Math.min(M.ancho - 1, Math.floor((lon / (2 * Math.PI) + .5) * M.ancho));
-      const v = Math.min(M.alto - 1, Math.floor((.5 - lat / Math.PI) * M.alto));
-      return clases[v * M.ancho + u];
+      const tx = new T.CanvasTexture(c); tx.anisotropy = 4;
+      return tx;
     };
-    const PALETA = [[0.2, 0.5, 0.75], [0.38, 0.74, 0.32], [0.93, 0.79, 0.48], [0.97, 0.98, 1], [0.16, 0.55, 0.25], [0.45, 0.6, 0.38]];
-    const geo = new T.IcosahedronGeometry(1, 6).toNonIndexed();
-    const v = geo.attributes.position, colores = [];
-    const alturaEn = (x, y, z) => .55 * Math.sin(x * 3.1 + 1.7) * Math.cos(z * 2.7) + .45 * Math.sin(y * 4.3 + x * 1.3) + .3 * Math.cos(z * 5.2 - y * 2.1);
-    for (let i = 0; i < v.count; i += 3) {
-      let cx = 0, cy = 0, cz = 0;
-      for (let k = 0; k < 3; k++) { cx += v.getX(i + k); cy += v.getY(i + k); cz += v.getZ(i + k); }
-      const c = claseEn(cx / 3, cy / 3, cz / 3);
-      const sombra = .93 + .07 * Math.sin(cx * 40 + cz * 31);   // leve variación de tono por cara
-      const col = PALETA[c].map((q) => Math.min(1, q * sombra));
-      const tierra = c !== 0;
-      for (let k = 0; k < 3; k++) {
-        const x = v.getX(i + k), y = v.getY(i + k), z = v.getZ(i + k);
-        const f = tierra ? 1.022 + .012 * Math.max(0, alturaEn(x * 2, y * 2, z * 2)) + (c === 3 ? .006 : 0) : .995;
-        v.setXYZ(i + k, x * f, y * f, z * f);
-        colores.push(...col);
-      }
-    }
-    geo.setAttribute('color', new T.Float32BufferAttribute(colores, 3));
-    geo.computeVertexNormals();
-    P.suelo = conContorno(new T.Mesh(geo, toon(0xffffff, { vertexColors: true, flatShading: true })), 1.025);
+    P.texMar = textura('#1f78c8');
+    P.texFondo = textura('#b08a5a');   // fondo marino al descubierto (cuando el agua se va a los polos)
+    P.suelo = conContorno(new T.Mesh(new T.SphereGeometry(1, 128, 80), toon(0xffffff, { map: P.texMar })), 1.022);
+    P.suelo.rotation.y = -Math.PI / 2;   // alinea el meridiano de Greenwich con el mapa
     P.tierra.add(P.suelo);
-    P.mar = conContorno(new T.Mesh(new T.IcosahedronGeometry(1.012, 4), toon(0x1f78c8, { flatShading: true })), 1.03);
+    P.mar = new T.Mesh(new T.SphereGeometry(1.01, 64, 40), toon(0x1f78c8, { transparent: true, opacity: .96 }));
+    P.mar.visible = false;
     P.tierra.add(P.mar);
     // Nubes.
     P.nubes = new T.Group();
-    for (let i = 0; i < 9; i++) {
+    const nubeMat = toon(0xffffff, { transparent: true, opacity: .85 });
+    for (let i = 0; i < 16; i++) {
       const n = new T.Group();
-      for (let k = 0; k < 3; k++) {
-        const b = new T.Mesh(new T.IcosahedronGeometry(.09 + .04 * rnd(i * 3 + k), 1), toon(0xffffff, { flatShading: true }));
-        b.position.set(k * .09 - .09, rnd(i + k) * .03, 0); n.add(b);
+      for (let k = 0; k < 4; k++) {
+        const b = new T.Mesh(new T.SphereGeometry(.06 + .04 * rnd(i * 3 + k), 10, 8), nubeMat);
+        b.position.set(k * .07 - .1, (rnd(i + k) - .5) * .05, 0); b.scale.set(1.4, 1, .35); n.add(b);
       }
-      const a = rnd(i * 7) * Math.PI * 2, b2 = (rnd(i * 11) - .5) * 2.2;
-      n.position.set(Math.cos(a) * Math.cos(b2) * 1.13, Math.sin(b2) * 1.13, Math.sin(a) * Math.cos(b2) * 1.13);
+      const a = rnd(i * 7) * Math.PI * 2, b2 = (rnd(i * 11) - .5) * 2.4;
+      n.position.set(Math.cos(a) * Math.cos(b2) * 1.045, Math.sin(b2) * 1.045, Math.sin(a) * Math.cos(b2) * 1.045);
       n.lookAt(0, 0, 0);
       P.nubes.add(n);
     }
@@ -147,7 +171,7 @@
   function planeta(variante, local, t) {
     if (!P.escena) crearPlaneta();
     const giro = P.tierra.children[0];
-    P.mar.scale.set(1, 1, 1); P.mar.material.color.set(0x1f78c8); P.sol.position.set(3, 1.5, 4);
+    P.mar.scale.set(1, 1, 1); P.mar.material.color.set(0x1f78c8); P.mar.visible = false; P.suelo.material.map = P.texMar; P.sol.position.set(3, 1.5, 4);
     P.sol.color.set(0xffffff); P.sol.intensity = 1.25; P.amb.color.set(0x6688aa); P.amb.intensity = .55;
     let ang = 0, sacudida = 0, dist = 5.6, alturaCam = .4;
     if (variante === 'planeta_para') {
@@ -158,7 +182,8 @@
       dist = 6.4 - 1 * ease(local / 3);
     } else if (variante === 'planeta_oceanos') {
       // Sin giro no hay abultamiento: el agua se va hacia los polos y aparece tierra en el ecuador.
-      const f = ease((local - .2) / 2.2);
+      const f = .35 + .65 * ease((local - .2) / 2.2);
+      P.mar.visible = true; P.suelo.material.map = P.texFondo;
       P.mar.scale.set(1 - .1 * f, 1 + .28 * f, 1 - .1 * f);
       ang = .8; dist = 5.6; alturaCam = .4 + 1.6 * ease(local / 3);
     } else if (variante === 'planeta_dia') {
@@ -190,7 +215,7 @@
       ang = 6 * (1 - Math.exp(-local * .6)); dist = 7.2; alturaCam = 1;
       P.luna.visible = true; const a = 1.9 + local * .4; P.luna.position.set(Math.cos(a) * 2.3, .75, Math.sin(a) * 2.3);
     }
-    giro.rotation.y = ang; P.mar.rotation.y = ang; P.nubes.rotation.y = ang * 1.05;
+    giro.rotation.y = ang - Math.PI / 2 + (P.mira || 0); P.mar.rotation.y = ang; P.nubes.rotation.y = ang * 1.05;
     P.tierra.position.set(sacudida, sacudida * .6, 0);
     const orb = .25 + local * .05;
     P.camara.position.set(Math.sin(orb) * dist, alturaCam, Math.cos(orb) * dist);
@@ -201,28 +226,89 @@
 
   // ---------------------------------------------------------------- superficie
   const S = {};
+  // Texturas de ventanas (fachadas): de día cristales azules, de noche se encienden.
+  const ventanas = (cols, filas, base) => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 128, 256);
+    const w = 128 / cols, h = 256 / filas;
+    for (let x = 0; x < cols; x++) for (let y = 0; y < filas; y++) {
+      g.fillStyle = '#1b2433'; g.fillRect(x * w + w * .2 - 2, y * h + h * .2 - 2, w * .6 + 4, h * .55 + 4);
+      g.fillStyle = rnd(x * 13 + y * 7) > .5 ? '#7fc6ec' : '#a9dcf5'; g.fillRect(x * w + w * .2, y * h + h * .2, w * .6, h * .55);
+      g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(x * w + w * .22, y * h + h * .22, w * .15, h * .5);
+    }
+    const tx = new T.CanvasTexture(c); return tx;
+  };
+  const luces = (cols, filas) => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 256);
+    const w = 128 / cols, h = 256 / filas;
+    for (let x = 0; x < cols; x++) for (let y = 0; y < filas; y++) if (rnd(x * 5 + y * 11 + cols) > .35) {
+      g.fillStyle = '#ffcf6a'; g.fillRect(x * w + w * .2, y * h + h * .2, w * .6, h * .55);
+    }
+    return new T.CanvasTexture(c);
+  };
+  const NOCHE = [];   // materiales que se encienden de noche
   function casa(i) {
     const g = new T.Group();
-    const colores = [0xf4efe6, 0xffd23f, 0x9fe7ff, 0xffb4c8, 0xc8f0a0];
-    const cuerpo = conContorno(new T.Mesh(new T.BoxGeometry(1, .8, 1), toon(colores[i % colores.length], { flatShading: true })), 1.06);
-    cuerpo.position.y = .4; g.add(cuerpo);
-    const techo = conContorno(new T.Mesh(new T.ConeGeometry(.85, .6, 4), toon(0xd9473f, { flatShading: true })), 1.06);
-    techo.position.y = 1.1; techo.rotation.y = Math.PI / 4; g.add(techo);
-    const puerta = new T.Mesh(new T.BoxGeometry(.25, .4, .02), toon(0x5a3a22)); puerta.position.set(0, .2, .51); g.add(puerta);
+    const colores = [0xf4efe6, 0xffd66b, 0x9fd8ef, 0xffb4c8, 0xc8eea0, 0xf2a65a];
+    const ancho = 1.1 + rnd(i * 3) * .5, alto = .9 + rnd(i * 5) * .5;
+    const mat = toon(colores[i % colores.length], { map: ventanas(3, 2, '#ffffff'), emissive: 0x000000, emissiveMap: luces(3, 2) });
+    NOCHE.push(mat);
+    const cuerpo = conContorno(new T.Mesh(new T.BoxGeometry(ancho, alto, 1), mat), 1.05);
+    cuerpo.position.y = alto / 2; g.add(cuerpo);
+    const techo = conContorno(new T.Mesh(new T.ConeGeometry(ancho * .82, .6, 4), toon([0xd9473f, 0x6b4a8a, 0x3a6ea5, 0x8a4a2a][i % 4], { flatShading: true })), 1.06);
+    techo.position.y = alto + .3; techo.rotation.y = Math.PI / 4; techo.scale.z = .78; g.add(techo);
+    const chimenea = conContorno(new T.Mesh(new T.BoxGeometry(.14, .4, .14), toon(0x9a5a3a)), 1.1); chimenea.position.set(ancho * .25, alto + .45, -.1); g.add(chimenea);
+    const puerta = conContorno(new T.Mesh(new T.BoxGeometry(.26, .45, .04), toon(0x6a3e22)), 1.08); puerta.position.set(0, .23, .51); g.add(puerta);
+    const escalon = new T.Mesh(new T.BoxGeometry(.4, .06, .2), toon(0xcfcfcf)); escalon.position.set(0, .03, .6); g.add(escalon);
+    const cerca = new T.Group();
+    for (let k = 0; k < 7; k++) { const b = new T.Mesh(new T.BoxGeometry(.04, .25, .03), toon(0xffffff)); b.position.set(-ancho / 2 + k * ancho / 6, .12, .95); cerca.add(b); }
+    const riel = new T.Mesh(new T.BoxGeometry(ancho, .03, .03), toon(0xffffff)); riel.position.set(0, .2, .95); cerca.add(riel);
+    g.add(cerca);
     return g;
   }
   function arbol(i) {
     const g = new T.Group();
-    const tronco = conContorno(new T.Mesh(new T.CylinderGeometry(.07, .1, .6, 6), toon(0x7a4a26, { flatShading: true })), 1.1);
-    tronco.position.y = .3; g.add(tronco);
-    const copa = conContorno(new T.Mesh(new T.IcosahedronGeometry(.42 + .1 * rnd(i), 0), toon(0x3fae4a, { flatShading: true })), 1.07);
-    copa.position.y = .85; g.add(copa);
+    const tronco = conContorno(new T.Mesh(new T.CylinderGeometry(.06, .1, .7, 6), toon(0x7a4a26, { flatShading: true })), 1.1);
+    tronco.position.y = .35; g.add(tronco);
+    const verdes = [0x3fae4a, 0x4cc05a, 0x2f9a44];
+    for (let k = 0; k < 3; k++) {
+      const copa = conContorno(new T.Mesh(new T.IcosahedronGeometry(.3 + .1 * rnd(i + k), 1), toon(verdes[(i + k) % 3], { flatShading: true })), 1.07);
+      copa.position.set((k - 1) * .2, .9 + (k === 1 ? .25 : 0), (rnd(i * k) - .5) * .2); g.add(copa);
+    }
     return g;
+  }
+  function farola() {
+    const g = new T.Group();
+    const palo = conContorno(new T.Mesh(new T.CylinderGeometry(.035, .05, 2.2, 6), toon(0x3a3f4a)), 1.2); palo.position.y = 1.1; g.add(palo);
+    const brazo = conContorno(new T.Mesh(new T.BoxGeometry(.5, .05, .05), toon(0x3a3f4a)), 1.2); brazo.position.set(-.22, 2.18, 0); g.add(brazo);
+    const lamp = new T.MeshToonMaterial({ color: 0xfff3c4, gradientMap: tonos, emissive: 0x000000 }); NOCHE.push(lamp);
+    const foco = conContorno(new T.Mesh(new T.SphereGeometry(.1, 10, 8), lamp), 1.15); foco.position.set(-.45, 2.1, 0); g.add(foco);
+    return g;
+  }
+  function auto(i) {
+    const g = new T.Group();
+    const col = [0xe2453c, 0x2f7de1, 0xf2c230, 0x34b57a, 0xffffff][i % 5];
+    const base = conContorno(new T.Mesh(new T.BoxGeometry(.75, .28, 1.5), toon(col)), 1.06); base.position.y = .3; g.add(base);
+    const cab = conContorno(new T.Mesh(new T.BoxGeometry(.65, .26, .8), toon(col)), 1.06); cab.position.set(0, .56, -.05); g.add(cab);
+    const vid = new T.Mesh(new T.BoxGeometry(.66, .18, .82), toon(0x9fd7f2)); vid.position.set(0, .58, -.05); g.add(vid);
+    for (const x of [-.38, .38]) for (const z of [-.5, .5]) {
+      const r = conContorno(new T.Mesh(new T.CylinderGeometry(.13, .13, .1, 12), toon(0x1e1e24)), 1.1); r.rotation.z = Math.PI / 2; r.position.set(x, .15, z); g.add(r);
+    }
+    return g;
+  }
+  function edificio(i) {
+    const alto = 3 + rnd(i * 7) * 6, ancho = 1.6 + rnd(i * 3) * 1.6;
+    const tonos2 = ['#c9d6e8', '#e8d7c3', '#b9c7d9', '#d8c9e6'];
+    const tex = ventanas(4, Math.round(alto * 1.6), tonos2[i % 4]); tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    const mat = toon(0xffffff, { map: tex, emissive: 0x000000, emissiveMap: luces(4, Math.round(alto * 1.6)) }); NOCHE.push(mat);
+    const m = conContorno(new T.Mesh(new T.BoxGeometry(ancho, alto, 1.6), mat), 1.02);
+    m.position.y = alto / 2; return m;
   }
   function crearSuperficie() {
     S.escena = new T.Scene();
     S.escena.background = cielo('#5ab8f0', '#d8f2ff');
-    S.escena.fog = new T.Fog(0xcfeeff, 14, 34);
+    S.escena.fog = new T.Fog(0xcfeeff, 26, 95);
     S.camara = new T.PerspectiveCamera(46, 9 / 16, .1, 120);
     const geo = new T.PlaneGeometry(80, 80, 40, 40);
     geo.rotateX(-Math.PI / 2);
@@ -234,17 +320,43 @@
     geo.computeVertexNormals();
     S.suelo = new T.Mesh(geo, toon(0x7cc85a, { flatShading: true }));
     S.escena.add(S.suelo);
-    const camino = new T.Mesh(new T.PlaneGeometry(1.6, 80), toon(0xd8c79a)); camino.rotation.x = -Math.PI / 2; camino.position.y = .02;
+    // Calle: asfalto con raya amarilla discontinua y aceras con bordillo.
+    const camino = new T.Mesh(new T.PlaneGeometry(2.4, 80), toon(0x4a4d57)); camino.rotation.x = -Math.PI / 2; camino.position.set(0, .02, -20);
     S.escena.add(camino);
-    // Pueblo: casas y árboles a los lados del camino.
+    for (let k = 0; k < 30; k++) { const r = new T.Mesh(new T.PlaneGeometry(.09, .7), toon(0xffd23f)); r.rotation.x = -Math.PI / 2; r.position.set(0, .03, 6 - k * 1.6); S.escena.add(r); }
+    for (const lado of [-1, 1]) {
+      const acera = conContorno(new T.Mesh(new T.BoxGeometry(.9, .1, 80), toon(0x9ea3ad)), 1.01); acera.position.set(lado * 1.65, .05, -20); S.escena.add(acera);
+    }
+    // Fondo en capas: montañas lejanas, colinas y una ciudad al fondo.
+    S.fondo = new T.Group();
+    for (let k = 0; k < 9; k++) {
+      const m = new T.Mesh(new T.ConeGeometry(6 + rnd(k) * 6, 9 + rnd(k * 3) * 8, 5), toon(0x8aa3cf, { flatShading: true }));
+      m.position.set(-34 + k * 8.5, 2, -58 - rnd(k * 5) * 8); S.fondo.add(m);
+      const nieve = new T.Mesh(new T.ConeGeometry(2, 2.4, 5), toon(0xf4f8ff, { flatShading: true }));
+      nieve.position.set(m.position.x, m.position.y + m.geometry.parameters.height / 2 - 1.1, m.position.z + .2); S.fondo.add(nieve);
+    }
+    for (let k = 0; k < 14; k++) {
+      const e = edificio(k); e.position.x = -20 + k * 3.1 + rnd(k) * 1.2; e.position.z = -30 - rnd(k * 9) * 5; S.fondo.add(e);
+    }
+    for (let k = 0; k < 6; k++) {
+      const n = new T.Group();
+      for (let q = 0; q < 4; q++) { const b = new T.Mesh(new T.SphereGeometry(1 + rnd(k + q), 10, 8), toon(0xffffff)); b.position.set(q * 1.4, rnd(k * q) * .6, 0); b.scale.y = .6; n.add(b); }
+      n.position.set(-25 + k * 10, 14 + rnd(k) * 6, -50); S.fondo.add(n);
+    }
+    S.escena.add(S.fondo);
+    // Barrio: casas con ventanas, cercas y chimeneas; árboles, farolas y autos estacionados.
     S.cosas = [];
-    for (let i = 0; i < 18; i++) {
-      const lado = i % 2 ? 1 : -1, z = 4 - Math.floor(i / 2) * 2.6 - rnd(i) * .8;
-      const o = i % 3 === 1 ? arbol(i) : casa(i);
-      o.position.set(lado * (1.8 + rnd(i * 3) * 1.6), 0, z);
-      o.rotation.y = (rnd(i * 5) - .5) * .6;
-      o.userData = { base: o.position.clone(), giro: o.rotation.y, retraso: rnd(i * 9) * .35, vel: 9 + rnd(i * 13) * 7 };
+    const pon = (o, x, z, giro) => {
+      o.position.set(x, 0, z); o.rotation.y = giro;
+      o.userData = { base: o.position.clone(), giro, retraso: rnd(S.cosas.length * 9) * .35, vel: 9 + rnd(S.cosas.length * 13) * 7 };
       S.escena.add(o); S.cosas.push(o);
+    };
+    for (let i = 0; i < 16; i++) {
+      const lado = i % 2 ? 1 : -1, z = 3 - Math.floor(i / 2) * 2.4;
+      pon(casa(i), lado * (2.75 + rnd(i * 3) * .3), z, lado > 0 ? -Math.PI / 2 : Math.PI / 2);
+      if (i % 2 === 0) pon(arbol(i), lado * (3.9 + rnd(i) * .4), z - 1.2, 0);
+      if (i % 3 === 0) pon(farola(), lado * 1.95, z - 1.2, lado > 0 ? 0 : Math.PI);
+      if (i % 4 === 1 && z < -2) pon(auto(i), lado * .7, z - .3, 0);
     }
     // Poste al que agarrarse (escena "superficie_vacia").
     S.poste = new T.Group();
@@ -344,7 +456,8 @@
     const modo = variante === 'superficie_calor' ? 'calor' : variante === 'superficie_hielo' ? 'hielo' : variante === 'superficie_noche' ? 'noche' : 'dia';
     S.escena.background = S.cielos[modo];
     S.suelo.material.color.set(modo === 'calor' ? 0xd9b25a : modo === 'hielo' ? 0xeaf4ff : modo === 'noche' ? 0x2f5a3a : 0x7cc85a);
-    S.camino.material.color.set(modo === 'hielo' ? 0xc8dcf0 : modo === 'noche' ? 0x5a5648 : 0xd8c79a);
+    S.camino.material.color.set(modo === 'hielo' ? 0xc8d6e6 : modo === 'noche' ? 0x24262e : modo === 'calor' ? 0x6a5544 : 0x50535e);
+    for (const m of NOCHE) m.emissive.set(modo === 'noche' ? (m.emissiveMap ? 0xffffff : 0xffe39a) : 0x000000);
     S.escena.fog.color.set(modo === 'calor' ? 0xffc070 : modo === 'hielo' ? 0x9ab8e0 : modo === 'noche' ? 0x0b1636 : 0xcfeeff);
     S.hemi.intensity = modo === 'noche' ? .28 : .7; S.sol.intensity = modo === 'noche' ? .15 : modo === 'calor' ? 1.3 : .9;
     S.sol.color.set(modo === 'calor' ? 0xffb070 : modo === 'hielo' ? 0xbcd4ff : 0xffffff);

@@ -56,27 +56,37 @@
     // Cara: ojos, cejas y boca cambian con el ánimo.
     const ojoBlanco = plano(0xffffff), iris = plano(new T.Color(ch.iris).getHex()), negro = plano(0x0a0712);
     R.ojos = [-1, 1].map((lado) => {
-      const g = new T.Group(); g.position.set(lado * .1, .03, .245); g.rotation.y = lado * .35; cabeza.add(g);
-      const b = esfera(.056, ojoBlanco, 'fino', 14); b.scale.set(1, 1.15, .45); g.add(b);
-      const i = new T.Mesh(new T.SphereGeometry(.034, 12, 9), iris); i.scale.z = .4; i.position.z = .024; g.add(i);
-      const p = new T.Mesh(new T.SphereGeometry(.018, 8, 6), negro); p.scale.z = .4; p.position.z = .034; g.add(p);
-      const l = new T.Mesh(new T.SphereGeometry(.009, 6, 4), ojoBlanco); l.position.set(.011, .013, .04); g.add(l);
-      const parpado = malla(new T.SphereGeometry(.06, 14, 8, 0, Math.PI * 2, 0, Math.PI * .5), piel, false);
-      parpado.scale.set(1.05, 1.2, .55); g.add(parpado);
-      const ceja = new T.Mesh(new T.CapsuleGeometry(.016, .08, 3, 6), plano(op.ceja));
-      ceja.position.set(lado * .1, .115, .262); ceja.rotation.y = lado * .35; cabeza.add(ceja);
-      ceja.userData.z = Math.PI / 2;
+      // Ojo de caricatura: globo blanco, iris grande en disco, brillo doble y línea de párpado negra.
+      const g = new T.Group(); g.position.set(lado * .1, .035, .248); g.rotation.y = lado * .3; cabeza.add(g);
+      const b = esfera(.062, ojoBlanco, false, 18); b.scale.set(1.12, 1, .5); g.add(b);
+      const i = new T.Group(); i.position.z = .031; g.add(i);
+      i.add(new T.Mesh(new T.CircleGeometry(.04, 24), iris));
+      const aro = new T.Mesh(new T.RingGeometry(.031, .04, 24), plano(new T.Color(ch.iris).multiplyScalar(.55).getHex())); aro.position.z = .0005; i.add(aro);
+      const p = new T.Mesh(new T.CircleGeometry(.019, 18), negro); p.position.z = .001; i.add(p);
+      const l1 = new T.Mesh(new T.CircleGeometry(.011, 10), ojoBlanco); l1.position.set(.014, .015, .002); i.add(l1);
+      const l2 = new T.Mesh(new T.CircleGeometry(.005, 8), ojoBlanco); l2.position.set(-.012, -.013, .002); i.add(l2);
+      const linea = new T.Mesh(new T.TorusGeometry(.066, op.delineado ? .013 : .009, 5, 20, Math.PI), negro);
+      linea.position.z = .012; linea.scale.set(1.12, 1, 1); g.add(linea);
+      const bajo = new T.Mesh(new T.TorusGeometry(.064, .004, 4, 16, Math.PI * .6), plano(0x6b4a40));
+      bajo.rotation.z = Math.PI * 1.2; bajo.position.z = .012; bajo.scale.set(1.12, 1, 1); g.add(bajo);
       if (op.delineado) {
-        // Delineado gráfico con rabillo hacia afuera.
-        const d = new T.Mesh(new T.TorusGeometry(.06, .009, 4, 12, Math.PI * .85), negro);
-        d.position.z = .012; d.rotation.z = Math.PI * .08; d.scale.set(1, 1.15, 1); g.add(d);
-        const rab = new T.Mesh(new T.ConeGeometry(.012, .05, 4), negro);
-        rab.position.set(lado * .065, .03, .01); rab.rotation.z = -lado * 1.1; g.add(rab);
+        const rab = new T.Mesh(new T.ConeGeometry(.014, .06, 4), negro);
+        rab.position.set(lado * .08, .022, .012); rab.rotation.z = -lado * 1.15; g.add(rab);
+        for (let k = 0; k < 3; k++) {   // pestañas
+          const pe = new T.Mesh(new T.ConeGeometry(.006, .03, 3), negro);
+          const a = Math.PI * (.62 - k * .12) * (lado > 0 ? 1 : 1);
+          pe.position.set(Math.cos(lado > 0 ? Math.PI - a : a) * .074 * -1 * -1, Math.sin(a) * .07, .014);
+          pe.position.x = lado * Math.abs(Math.cos(a)) * .075 + lado * .01; pe.rotation.z = -lado * (.6 + k * .2); g.add(pe);
+        }
       }
+      const parpado = malla(new T.SphereGeometry(.064, 16, 8, 0, Math.PI * 2, 0, Math.PI * .5), piel, false);
+      parpado.scale.set(1.14, 1.05, .55); g.add(parpado);
+      const ceja = new T.Mesh(new T.CapsuleGeometry(op.delineado ? .012 : .017, .085, 3, 6), plano(op.ceja));
+      ceja.position.set(lado * .1, .125, .262); ceja.rotation.y = lado * .3; cabeza.add(ceja);
       return { g, b, i, p, parpado, ceja, lado };
     });
     const labio = toon(op.labio);
-    R.sonrisa = new T.Mesh(new T.TorusGeometry(.075, .014, 6, 16, Math.PI), labio);
+    R.sonrisa = new T.Mesh(new T.TorusGeometry(op.delineado ? .045 : .075, op.delineado ? .016 : .014, 6, 16, Math.PI), labio);
     R.sonrisa.rotation.z = Math.PI; R.sonrisa.position.set(0, -.08, .27); cabeza.add(R.sonrisa);
     // Boca abierta de alegría: media luna oscura con dientes.
     const bocaA = new T.Group(); bocaA.position.set(0, -.1, .275); cabeza.add(bocaA);
@@ -177,67 +187,117 @@
   }
 
 
+  // Miembro cónico con puntas redondeadas que cuelga de la articulación (muslo, pantorrilla, brazo).
+  function miembro(r1, r2, largo, mat, borde = true) {
+    const pts = [];
+    for (let k = 0; k <= 6; k++) { const a = Math.PI / 2 * (1 - k / 6); pts.push(new T.Vector2(Math.cos(a) * r1 * 1e-3 + Math.sin(Math.PI / 2 * k / 6) * r1, Math.sin(a) * r1 * .8)); }
+    pts.length = 0;
+    for (let k = 0; k <= 5; k++) { const a = Math.PI / 2 * k / 5; pts.push(new T.Vector2(Math.sin(a) * r1, Math.cos(a) * r1 * .7)); }
+    for (let k = 1; k < 8; k++) { const f = k / 8, r = r1 + (r2 - r1) * f; pts.push(new T.Vector2(r, -largo * f)); }
+    for (let k = 0; k <= 5; k++) { const a = Math.PI / 2 * k / 5; pts.push(new T.Vector2(Math.cos(a) * r2, -largo - Math.sin(a) * r2 * .7)); }
+    pts.reverse();   // de abajo arriba: normales hacia fuera
+    return malla(new T.LatheGeometry(pts, 18), mat, borde);
+  }
+
+  // Tubo de sección circular cuyo centro se desplaza con la altura: [y, centroX, radio].
+  // Dos tubos que se cruzan en el centro forman una cadera continua que baja a los muslos,
+  // sin costura horizontal entre el torso y las piernas.
+  function tubo(pts, lado, mat) {
+    const N = 24, pos = [], idx = [];
+    pts.forEach(([y, cx, r]) => { for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2; pos.push(lado * cx + Math.sin(a) * r, y, Math.cos(a) * r * .9); } });
+    for (let j = 0; j < pts.length - 1; j++) for (let k = 0; k < N; k++) {
+      const a = j * (N + 1) + k, b2 = a + N + 1;
+      idx.push(a, b2, a + 1, a + 1, b2, b2 + 1);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return malla(g, mat);
+  }
+
   // ------------------------------------------------------------ Lyra
-  // Bob platino con flequillo recto, delineado gráfico, traje negro ajustado con costuras de luz
-  // violeta bajo una chaqueta bomber corta, botas altas.
+  // Como la hoja 2D aprobada: bob platino con flequillo recto, delineado gráfico, figura de reloj
+  // de arena (cintura fina, cadera ancha, pecho marcado) en traje negro ajustado con costuras de
+  // luz violeta y bomber corta abierta que acaba bajo el pecho; botas altas. Adulta y vestida.
   function crearLyra(ch) {
-    const traje = toon(0x17111f), bota = toon(0x2a2236), piel = toon(0xe2ad8a);
-    const bomber = toon(0x2f2347), violeta = plano(0xb26bff), pelo = toon(0xd9d0ec); pelo.side = T.DoubleSide;
+    const traje = toon(0x1a1326), bota = toon(0x241c30), piel = toon(0xe8b796);
+    const bomber = toon(0x33264d), violeta = plano(0xc084ff), pelo = toon(0xcfc7e2), peloSombra = toon(0xb8acd6);
+    pelo.side = T.DoubleSide;
     const R = { raiz: new T.Group() };
     const cuerpo = new T.Group(); R.cuerpo = cuerpo; R.raiz.add(cuerpo);
-    const costura = (padre, x, y, z, largo, rz = 0) => {
-      const c = new T.Mesh(new T.CapsuleGeometry(.012, largo, 2, 5), violeta); c.position.set(x, y, z); c.rotation.z = rz; padre.add(c);
+    const costura = (padre, x, y, z, largo, rz = 0, rx = 0) => {
+      const c = new T.Mesh(new T.CapsuleGeometry(.013, largo, 2, 5), violeta); c.position.set(x, y, z); c.rotation.set(rx, 0, rz); padre.add(c);
     };
+    // Piernas largas: muslo ancho arriba que nace de la cadera, rodilla fina, bota alta.
     R.piernas = [-1, 1].map((lado) => {
-      const cadera = new T.Group(); cadera.position.set(lado * .17, 2.06, 0); cuerpo.add(cadera);
-      cadera.add(capsula(.16, .8, traje));
-      costura(cadera, lado * .09, -.45, .13, .6);
-      const rodilla = new T.Group(); rodilla.position.y = -1.0; cadera.add(rodilla);
-      rodilla.add(capsula(.13, .62, traje));
-      const cana = malla(new T.CylinderGeometry(.155, .14, .7, 14), bota); cana.position.y = -.48; rodilla.add(cana);
-      const borde = new T.Mesh(new T.TorusGeometry(.155, .02, 5, 16), violeta); borde.rotation.x = Math.PI / 2; borde.position.y = -.13; rodilla.add(borde);
-      const pie = malla(new T.CapsuleGeometry(.13, .18, 5, 12), bota);
-      pie.rotation.x = Math.PI / 2; pie.position.set(0, -.86, .07); rodilla.add(pie);
+      const cadera = new T.Group(); cadera.position.set(lado * .2, 2.1, 0); cuerpo.add(cadera);
+      cadera.add(miembro(.3, .13, 1.0, traje));
+      costura(cadera, lado * .12, -.45, .14, .7, lado * .1);
+      const rodilla = new T.Group(); rodilla.position.y = -1.06; cadera.add(rodilla);
+      rodilla.add(miembro(.135, .1, .78, bota));
+      const borde = new T.Mesh(new T.TorusGeometry(.135, .022, 5, 18), violeta); borde.rotation.x = Math.PI / 2; borde.position.y = -.02; rodilla.add(borde);
+      const pie = malla(new T.CapsuleGeometry(.1, .2, 5, 12), bota);
+      pie.rotation.x = Math.PI / 2; pie.position.set(0, -.92, .08); rodilla.add(pie);
+      const tacon = malla(new T.BoxGeometry(.07, .14, .07), bota); tacon.position.set(0, -.95, -.09); rodilla.add(tacon);
       return { cadera, rodilla };
     });
-    // Torso: cadera, cintura fina y pecho; traje ajustado.
-    const perfil = [[0, 1.96], [.37, 1.98], [.36, 2.2], [.29, 2.55], [.31, 2.85], [.36, 3.1], [.37, 3.3], [.33, 3.5], [.22, 3.62], [.1, 3.68]]
+    // Torso reloj de arena (perfil 2D): cadera .47, cintura .25, pecho .34, hombros .36.
+    const perfil = [[0, 2.62], [.2, 2.64], [.23, 2.76], [.27, 2.92], [.32, 3.1], [.34, 3.3], [.33, 3.45], [.24, 3.58], [.1, 3.66]]
       .map(([r, y]) => new T.Vector2(r, y));
-    const torso = malla(new T.LatheGeometry(perfil, 22), traje); torso.scale.z = .66; cuerpo.add(torso);
+    const torso = malla(new T.LatheGeometry(perfil, 26), traje); torso.scale.z = .72; cuerpo.add(torso);
+    // Cadera continua: dos tubos que nacen en la cintura, se abren en la cadera y bajan a los muslos.
+    for (const lado of [-1, 1]) cuerpo.add(tubo([[2.9, .03, .2], [2.76, .06, .21], [2.6, .11, .26], [2.42, .16, .3], [2.25, .19, .31], [2.1, .2, .295], [1.98, .2, .268], [1.86, .2, .245], [1.74, .2, .222], [1.66, .2, .21]], lado, traje));
+    // Pecho integrado en la silueta (como en la hoja aprobada), bajo el traje.
     for (const lado of [-1, 1]) {
-      const b = esfera(.15, traje, true, 16); b.scale.set(1, .95, .85); b.position.set(lado * .14, 3.1, .13); cuerpo.add(b);
-      costura(cuerpo, lado * .13, 2.45, .2, .5, lado * .12);
+      const b = esfera(.19, traje, true, 20); b.scale.set(1, .95, .92); b.position.set(lado * .145, 3.11, .13); cuerpo.add(b);
+      costura(cuerpo, lado * .15, 2.94, .26, .14, Math.PI / 2, 0);              // costura bajo el pecho
+      costura(cuerpo, lado * .16, 2.5, .2, .55, lado * -.15);                    // costura que baja a la cadera
     }
-    costura(cuerpo, 0, 2.25, .2, .03); // hebilla
-    const cintura = new T.Mesh(new T.TorusGeometry(.3, .02, 5, 22), violeta); cintura.rotation.x = Math.PI / 2; cintura.scale.y = .66; cintura.position.y = 2.2; cuerpo.add(cintura);
-    // Bomber corta, abierta por delante.
-    const pb = [[.25, 2.78], [.34, 2.8], [.39, 3.1], [.41, 3.32], [.37, 3.52], [.26, 3.64], [.16, 3.7]].map(([r, y]) => new T.Vector2(r, y));
-    const chaqueta = malla(new T.LatheGeometry(pb, 22, .5, Math.PI * 2 - 1.0), bomber); chaqueta.scale.z = .74; cuerpo.add(chaqueta);
-    chaqueta.children[0].material = tinta;
-    const puno = new T.Mesh(new T.TorusGeometry(.32, .035, 5, 22), toon(0x241a36)); puno.rotation.x = Math.PI / 2; puno.scale.y = .74; puno.position.y = 2.8; cuerpo.add(puno);
+    // Bomber corta, abierta, acaba bajo el pecho; cuello alto.
+    const pb = [[.3, 2.98], [.38, 3.0], [.41, 3.18], [.4, 3.38], [.36, 3.52], [.26, 3.63], [.16, 3.72]].map(([r, y]) => new T.Vector2(r, y));
+    const chaqueta = malla(new T.LatheGeometry(pb, 24, 1.05, Math.PI * 2 - 2.1), bomber); chaqueta.scale.z = .82; chaqueta.material = bomber; cuerpo.add(chaqueta);
+    bomber.side = T.DoubleSide;
+    const bajo = new T.Mesh(new T.TorusGeometry(.41, .03, 5, 24, Math.PI * 2 - 2.1), toon(0x241a36)); bajo.rotation.set(Math.PI / 2, 0, -Math.PI / 2 + 1.05); bajo.scale.y = .82; bajo.position.y = 2.99; cuerpo.add(bajo);
     R.brazos = [-1, 1].map((lado) => {
-      const hombro = new T.Group(); hombro.position.set(lado * .43, 3.45, 0); cuerpo.add(hombro);
-      hombro.add(esfera(.14, bomber));
-      hombro.add(capsula(.12, .56, bomber));
+      const hombro = new T.Group(); hombro.position.set(lado * .38, 3.43, 0); cuerpo.add(hombro);
+      hombro.add(esfera(.115, bomber));
+      hombro.add(miembro(.105, .085, .62, bomber));
       const codo = new T.Group(); codo.position.y = -.72; hombro.add(codo);
-      codo.add(capsula(.095, .5, traje));
-      costura(codo, 0, -.3, .09, .35);
-      const mano = esfera(.1, piel); mano.position.y = -.68; mano.scale.set(1, 1.15, .8); codo.add(mano);
+      codo.add(miembro(.09, .07, .5, bomber));
+      const puno = new T.Mesh(new T.TorusGeometry(.075, .02, 5, 14), violeta); puno.rotation.x = Math.PI / 2; puno.position.y = -.52; codo.add(puno);
+      const mano = esfera(.085, piel); mano.position.y = -.64; mano.scale.set(.9, 1.25, .75); codo.add(mano);
       return { hombro, codo, mano };
     });
-    const cuello = malla(new T.CylinderGeometry(.09, .1, .22, 12), piel); cuello.position.y = 3.72; cuerpo.add(cuello);
-    const cabeza = new T.Group(); cabeza.position.y = 4.02; cabeza.scale.setScalar(1.1); cuerpo.add(cabeza); R.cabeza = cabeza;
-    const craneo = esfera(.29, piel, true, 28); craneo.scale.set(.9, 1.08, .94); cabeza.add(craneo);
-    const menton = esfera(.08, piel, false, 12); menton.scale.set(1.2, .8, .9); menton.position.set(0, -.25, .13); cabeza.add(menton);
-    // Bob: casquete con flequillo recto + melena a los lados que llega a la mandíbula.
-    const flequillo = malla(new T.SphereGeometry(.32, 28, 14, 0, Math.PI * 2, 0, Math.PI * .38), pelo);
-    flequillo.scale.set(.95, 1.08, 1.0); flequillo.position.y = .02; cabeza.add(flequillo);
-    const melena = malla(new T.SphereGeometry(.335, 28, 14, Math.PI / 2 + .85, Math.PI * 2 - 1.7, Math.PI * .3, Math.PI * .36), pelo);
-    melena.material = pelo; melena.scale.set(1.0, 1.15, 1.0); melena.position.y = .0; cabeza.add(melena);
-    melena.children[0].material = tinta;
-    const nariz = esfera(.035, piel, false, 10); nariz.scale.set(.9, 1.2, 1); nariz.position.set(0, -.03, .28); cabeza.add(nariz);
-    cara(R, cabeza, ch, { ceja: 0x8f84a8, labio: 0xa3245a, delineado: true, piel: 0xe2ad8a });
-    R.poses = { hold: { bi: [.45, 0, .15, -1.5], bd: [.14, 0, .25] } };
+    const cuello = malla(new T.CylinderGeometry(.075, .085, .24, 12), piel); cuello.position.y = 3.72; cuerpo.add(cuello);
+    const cabeza = new T.Group(); cabeza.position.y = 4.03; cabeza.scale.setScalar(1.08); cuerpo.add(cabeza); R.cabeza = cabeza;
+    // Cara ovalada con mentón fino.
+    const craneo = esfera(.28, piel, true, 28); craneo.scale.set(.88, 1.08, .92); cabeza.add(craneo);
+    const menton = esfera(.09, piel, false, 12); menton.scale.set(1.05, .9, .85); menton.position.set(0, -.24, .12); cabeza.add(menton);
+    // Bob con volumen que sigue la forma de la cabeza: coronilla, melena por detrás y a los lados,
+    // puntas que se curvan hacia dentro a la altura del mentón y flequillo recto hecho de mechones.
+    const pelo2 = toon(0xbcb0d8); pelo2.side = T.DoubleSide;
+    // Bob recto como en la hoja 2D: la coronilla acaba en un flequillo recto sobre las cejas
+    // y los lados caen rectos hasta el mentón con corte horizontal.
+    const hueco = 1.75;                                   // abertura de la cara (radianes)
+    const coronilla = malla(new T.SphereGeometry(.335, 40, 16, 0, Math.PI * 2, 0, Math.PI * .5), pelo);
+    coronilla.scale.set(1.0, 1.08, 1.04); coronilla.position.y = .08; cabeza.add(coronilla);
+    const lados = malla(new T.CylinderGeometry(.335, .35, .38, 40, 1, true, hueco / 2, Math.PI * 2 - hueco), pelo);
+    lados.scale.z = 1.04; lados.position.y = -.11; cabeza.add(lados); lados.children[0].material = tinta;
+    // Mechas: líneas finas verticales que dan textura de pelo liso.
+    const mecha = plano(0xb4aacb);
+    for (let k = 0; k < 11; k++) {
+      const a = hueco / 2 + .15 + k * (Math.PI * 2 - hueco - .3) / 10;
+      const l = new T.Mesh(new T.CylinderGeometry(.004, .004, .26 + (k % 3) * .05, 4), mecha);
+      l.position.set(Math.sin(a) * .352, -.16 + (k % 3) * .02, Math.cos(a) * .352 * 1.04); cabeza.add(l);
+    }
+    const brillo = new T.Mesh(new T.TorusGeometry(.3, .012, 4, 18, Math.PI * .45), plano(0xffffff));
+    brillo.position.set(0, .08, .03); brillo.rotation.set(-.3, 0, Math.PI * .3); cabeza.add(brillo);
+    const nariz = new T.Mesh(new T.CapsuleGeometry(.008, .03, 2, 4), plano(0xc98f70)); nariz.position.set(.012, -.04, .262); cabeza.add(nariz);
+    cara(R, cabeza, ch, { ceja: 0xa89cc4, labio: 0xb02a64, delineado: true, piel: 0xe8b796 });
+    // Piernas largas como en la hoja 2D: sube el torso y estira las piernas.
+    const caderas = R.piernas.map((p) => p.cadera);
+    for (const o of cuerpo.children) if (!caderas.includes(o)) o.position.y += .32;
+    for (const c of caderas) { c.position.y += .32; c.scale.set(.92, 1.15, .92); }
+
+    R.poses = { hold: { bi: [.42, .05, .2, -1.5], bd: [.2, 0, .3] } };
     return R;
   }
 
@@ -283,15 +343,15 @@
     R.ojos.forEach((o) => {
       const grande = mood === 'crash' ? 1.22 : 1;
       o.g.scale.set(grande, grande * (parpadeo ? .1 : 1), 1);
-      o.i.scale.setScalar(mood === 'crash' ? .62 : 1); o.i.scale.z = .4;
-      o.p.visible = mood !== 'crash';
+      o.i.scale.setScalar(mood === 'crash' ? .7 : 1);
+      o.p.visible = true;
       // Párpado: medio cerrado al reír, alto en pánico.
       o.parpado.visible = mood === 'win';
       o.parpado.position.y = mood === 'win' ? -.012 : .045;
       o.parpado.rotation.x = -.05;
       const ang = mood === 'crash' ? .42 : mood === 'win' ? -.18 : -.05;
       o.ceja.rotation.z = Math.PI / 2 - o.lado * ang;
-      o.ceja.position.y = mood === 'crash' ? .14 : mood === 'win' ? .145 : .115;
+      o.ceja.position.y = mood === 'crash' ? .15 : mood === 'win' ? .155 : .125;
     });
     R.sonrisa.visible = mood === 'neutral';
     R.bocaAlegre.visible = mood === 'win';
@@ -323,6 +383,7 @@
       const mood = op.mood || 'neutral';
       let pose = op.pose || (mood === 'win' ? 'up' : mood === 'crash' ? 'face' : 'hold');
       posar(MODELOS[ch.id], pose, op.t || 0, mood, op.camina);
+      if (op.yaw != null) { MODELOS[ch.id].cuerpo.rotation.y = op.yaw; MODELOS[ch.id].cabeza.rotation.y = 0; }
       renderer.render(escena, camara);
       // Sombra en el piso.
       c.save(); c.translate(cx, cy); c.scale(escala, escala);
