@@ -283,7 +283,7 @@
     const an = window.MUNDO3D && MUNDO3D.ancla;
     if (an && plano.lugar.startsWith('planeta')) {
       // Diminuto, de pie sobre el planeta: la escala cuenta el chiste.
-      return cs.map((c, i) => ({ c, x: an.x + (i - (cs.length - 1) / 2) * 90, y: an.y + 6, s: .42, fijo: true }));
+      return cs.map((c, i) => ({ c, x: an.x + (i - (cs.length - 1) / 2) * 120, y: an.y + 6, s: .6, fijo: true }));
     }
     if (TL.viaje) {
       const s = cs.length > 1 ? 1.25 : 1.4;
@@ -891,7 +891,10 @@
     const fino = (x) => Math.min(Math.max(x, 0), 1), suave = (x) => { x = fino(x); return x * x * (3 - 2 * x); };
     if (plano.lugar.startsWith('planeta')) {
       const an = MUNDO3D.ancla; if (!an) return null;
-      return { z: 1 + .32 * suave(local / dur) + .5 * suave((local - dur * .55) / .35) * (k % 2), fx: an.x, fy: an.y - 70, cx: W / 2, cy: H * .48, p: suave(local / dur) };
+      // Empuje lento hacia ella; en planos alternos, a mitad de escena, acercamiento hasta la cara.
+      if (dur < 1.5 || k % 2 === 0) return { z: 1 + .45 * suave(local / dur), fx: an.x, fy: an.y - 100, cx: W / 2, cy: H * .5, p: suave(local / dur) };
+      const ini = Math.min(dur * .35, 1), p = suave((local - ini) / .3);
+      return { z: 1.15 + 1.75 * p + .03 * local, fx: an.x, fy: an.y - 100 - 120 * p, cx: W / 2, cy: H * .5 + (H * .58 - H * .5) * p, p: Math.max(p, .5) };
     }
     const acc = (plano.personajes[0] || {}).accion;
     const fx = W / 2, cara = H * .965 - 700, torso = H * .965 - 520;

@@ -132,7 +132,7 @@
         b.position.set(k * .07 - .1, (rnd(i + k) - .5) * .05, 0); b.scale.set(1.4, 1, .35); n.add(b);
       }
       const a = rnd(i * 7) * Math.PI * 2, b2 = (rnd(i * 11) - .5) * 2.4;
-      n.position.set(Math.cos(a) * Math.cos(b2) * 1.045, Math.sin(b2) * 1.045, Math.sin(a) * Math.cos(b2) * 1.045);
+      n.position.set(Math.cos(a) * Math.cos(b2) * 1.025, Math.sin(b2) * 1.025, Math.sin(a) * Math.cos(b2) * 1.025);
       n.lookAt(0, 0, 0);
       P.nubes.add(n);
     }
@@ -392,58 +392,150 @@
 
   // ---------------------------------------------------------------- playa (mareas)
   const B = {};
+  // Playa vista desde la arena seca, un poco elevada: arena seca → arena mojada → agua turquesa
+  // poco profunda → mar azul profundo hasta el horizonte. La orilla sale de donde el agua corta
+  // la arena (que baja hacia el mar), así que la marea la mueve de verdad. Olas con espuma que
+  // llegan a la orilla, y detalles: sombrilla, toalla, castillo, palmeras, rocas, gaviotas, isla.
+  const PENDIENTE = .06, ORILLA0 = -2.2;          // la arena cruza el nivel del mar en z = ORILLA0
+  const alturaArena = (x, z) => PENDIENTE * (z - ORILLA0) + .03 * Math.sin(x * .9) * Math.cos(z * .7);
   function crearPlaya() {
     B.escena = new T.Scene();
-    B.escena.background = cielo('#4fb0ee', '#ffe9c4');
-    B.camara = new T.PerspectiveCamera(46, 9 / 16, .1, 120);
-    const arena = new T.PlaneGeometry(60, 60, 30, 30); arena.rotateX(-Math.PI / 2);
-    const v = arena.attributes.position;
-    for (let i = 0; i < v.count; i++) { const z = v.getZ(i); v.setY(i, -z * .06 + .05 * Math.sin(v.getX(i) * 1.3)); }
-    arena.computeVertexNormals();
-    B.escena.add(new T.Mesh(arena, toon(0xe8c47e, { flatShading: true })));
-    const mg = new T.PlaneGeometry(80, 40, 40, 20); mg.rotateX(-Math.PI / 2);
-    B.mar = new T.Mesh(mg, toon(0x2a8fd6, { flatShading: true, transparent: true, opacity: .93 }));
-    B.escena.add(B.mar);
-    B.espuma = new T.Mesh(new T.PlaneGeometry(80, .35), toon(0xffffff)); B.espuma.rotation.x = -Math.PI / 2; B.escena.add(B.espuma);
-    // Palmeras, rocas, cangrejos y conchas.
-    B.cosas = [];
-    for (let i = 0; i < 5; i++) {
-      const g = new T.Group(), lado = i % 2 ? 1 : -1;
-      const tronco = conContorno(new T.Mesh(new T.CylinderGeometry(.07, .12, 2.2, 6), toon(0x9a6a3a, { flatShading: true })), 1.1);
-      tronco.position.y = 1.1; tronco.rotation.z = lado * .15; g.add(tronco);
-      for (let k = 0; k < 6; k++) {
-        const h = conContorno(new T.Mesh(new T.ConeGeometry(.16, 1.1, 4), toon(0x3fae4a, { flatShading: true })), 1.08);
-        h.position.set(lado * .17, 2.2, 0); h.rotation.set(Math.cos(k) * 1.2, k, Math.PI / 2 + Math.sin(k) * 1.1); g.add(h);
-      }
-      g.position.set(lado * (2.6 + rnd(i) * 1.5), .3, 3 - i * 2.4); B.escena.add(g);
+    B.escena.background = cielo('#2f8fe0', '#bfe6ff');
+    B.camara = new T.PerspectiveCamera(48, 9 / 16, .1, 200);
+    // Arena con color por zona: seca, mojada (más oscura) y el fondo marino que se ve bajo el agua.
+    const ag = new T.PlaneGeometry(70, 70, 70, 70); ag.rotateX(-Math.PI / 2);
+    const av = ag.attributes.position, col = [];
+    const seca = new T.Color(0xe9c47c), mojada = new T.Color(0xc79d5c), fondo = new T.Color(0x1d6e8c), c = new T.Color();
+    for (let i = 0; i < av.count; i++) {
+      const x = av.getX(i), z = av.getZ(i) - 20; av.setZ(i, z); av.setY(i, alturaArena(x, z));
+      const d = z - ORILLA0;                       // >0 tierra, <0 bajo el agua
+      if (d > 2.2) c.copy(seca); else if (d > -.2) c.copy(seca).lerp(mojada, Math.min(1, (2.2 - d) / 1.6));
+      else c.copy(mojada).lerp(fondo, Math.min(1, -d / 6));
+      if (d > 0) c.offsetHSL(0, 0, (rnd(i) - .5) * .04);
+      col.push(c.r, c.g, c.b);
     }
+    ag.setAttribute('color', new T.Float32BufferAttribute(col, 3)); ag.computeVertexNormals();
+    B.escena.add(new T.Mesh(ag, toon(0xffffff, { vertexColors: true })));
+    // Mar: turquesa y transparente cerca de la orilla, azul profundo lejos.
+    const mg = new T.PlaneGeometry(160, 110, 80, 60); mg.rotateX(-Math.PI / 2);
+    const mv = mg.attributes.position, mc = [], turq = new T.Color(0x3fe0d8), azul = new T.Color(0x0f5bb5);
+    for (let i = 0; i < mv.count; i++) {
+      const z = mv.getZ(i) - 55 + ORILLA0 + 4; mv.setZ(i, z);
+      c.copy(turq).lerp(azul, Math.min(1, Math.max(0, (ORILLA0 - z) / 14))); mc.push(c.r, c.g, c.b);
+    }
+    mg.setAttribute('color', new T.Float32BufferAttribute(mc, 3));
+    B.mar = new T.Mesh(mg, toon(0xffffff, { vertexColors: true, transparent: true, opacity: .8, flatShading: true }));
+    B.marBase = Float32Array.from(mv.array); B.escena.add(B.mar);
+    // Espuma: la línea de la orilla y tres olas que avanzan y rompen.
+    const espumaMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true });
+    const tira = (ancho) => { const g = new T.PlaneGeometry(60, ancho, 120, 1); g.rotateX(-Math.PI / 2); return g; };
+    B.espuma = new T.Mesh(tira(.22), espumaMat.clone()); B.escena.add(B.espuma);
+    B.olas = [0, 1, 2].map(() => { const m = new T.Mesh(tira(.16), espumaMat.clone()); B.escena.add(m); return m; });
+    B.espumaBase = Float32Array.from(B.espuma.geometry.attributes.position.array);
+    // Horizonte: isla con palmeras, velero y sol.
+    const isla = conContorno(new T.Mesh(new T.SphereGeometry(4, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x3f9a4a, { flatShading: true })), 1.02);
+    isla.scale.set(1.6, .5, 1); isla.position.set(-14, -.2, -58); B.escena.add(isla);
+    const islaArena = new T.Mesh(new T.CylinderGeometry(6.8, 7.2, .3, 24), toon(0xf3d692)); islaArena.position.set(-14, -.1, -58); islaArena.scale.z = .6; B.escena.add(islaArena);
+    const velero = new T.Group();
+    velero.add(conContorno(new T.Mesh(new T.BoxGeometry(1.4, .3, .4), toon(0xffffff)), 1.1));
+    const vela = conContorno(new T.Mesh(new T.ConeGeometry(.55, 1.5, 3), toon(0xff6b5a, { flatShading: true })), 1.08); vela.position.y = .9; velero.add(vela);
+    velero.position.set(10, .1, -50); B.escena.add(velero); B.velero = velero;
+    const sol = new T.Mesh(new T.CircleGeometry(3.2, 32), new T.MeshBasicMaterial({ color: 0xfff3b0 })); sol.position.set(16, 22, -90); B.escena.add(sol);
+    // Nubes esponjosas.
     for (let i = 0; i < 7; i++) {
-      const r = conContorno(new T.Mesh(new T.IcosahedronGeometry(.25 + .2 * rnd(i), 0), toon(0x7d8796, { flatShading: true })), 1.08);
-      r.position.set((rnd(i * 3) - .5) * 7, .05, -3 - rnd(i * 5) * 6); B.escena.add(r);
+      const n = new T.Group();
+      for (let k = 0; k < 5; k++) { const b = conContorno(new T.Mesh(new T.SphereGeometry(1 + rnd(i * 7 + k) * .8, 14, 10), toon(0xffffff)), 1.04); b.position.set(k * 1.3 - 2.6, Math.sin(k * 1.7) * .4, 0); b.scale.y = .7; n.add(b); }
+      n.position.set((rnd(i * 3) - .5) * 60, 9 + rnd(i * 5) * 12, -60 - rnd(i) * 20); B.escena.add(n);
+    }
+    // Gaviotas.
+    B.gaviotas = [];
+    for (let i = 0; i < 4; i++) {
+      const g = new T.Group(), ala = new T.MeshBasicMaterial({ color: 0x2a2a36 });
+      for (const l of [-1, 1]) { const a = new T.Mesh(new T.BoxGeometry(.55, .05, .12), ala); a.position.x = l * .25; a.rotation.z = l * .35; g.add(a); }
+      B.escena.add(g); B.gaviotas.push(g);
+    }
+    // Palmeras a los lados.
+    const palmera = (x, z, s) => {
+      const g = new T.Group();
+      for (let k = 0; k < 6; k++) { const tr = conContorno(new T.Mesh(new T.CylinderGeometry(.12, .15, .55, 7), toon(k % 2 ? 0x9a6a3a : 0x8a5c30)), 1.08); tr.position.set(Math.sin(k * .3) * .25 * k / 5, .28 + k * .5, 0); tr.rotation.z = -.08 * k / 5; g.add(tr); }
+      const copa = new T.Group(); copa.position.set(.3, 3.1, 0); g.add(copa);
+      for (let k = 0; k < 7; k++) {
+        const h = conContorno(new T.Mesh(new T.SphereGeometry(.5, 10, 6), toon(k % 2 ? 0x2f9e44 : 0x47b85a, { flatShading: true })), 1.06);
+        h.scale.set(2.4, .18, .55); const a = k / 7 * Math.PI * 2; h.position.set(Math.cos(a) * .9, -.25, Math.sin(a) * .9); h.rotation.set(0, -a, -.45); copa.add(h);
+      }
+      for (let k = 0; k < 3; k++) { const coco = conContorno(new T.Mesh(new T.SphereGeometry(.13, 8, 6), toon(0x6b4423)), 1.1); coco.position.set(Math.cos(k * 2) * .18, -.2, Math.sin(k * 2) * .18); copa.add(coco); }
+      g.scale.setScalar(s); g.position.set(x, alturaArena(x, z), z); g.rotation.y = rnd(x) * 3; return g;
+    };
+    B.escena.add(palmera(-2.5, -2.6, .95), palmera(2.9, -1.2, 1.05), palmera(-3.6, -6.5, .85), palmera(4.2, -8, .9));
+    // Sombrilla, toalla, castillo de arena, cubo, estrella de mar, conchas y rocas.
+    const sombrilla = new T.Group();
+    const palo = conContorno(new T.Mesh(new T.CylinderGeometry(.04, .04, 2.2, 6), toon(0xeeeeee)), 1.2); palo.position.y = 1.1; sombrilla.add(palo);
+    for (let k = 0; k < 8; k++) {
+      const gaj = conContorno(new T.Mesh(new T.ConeGeometry(1.3, .55, 8, 1, true, k * Math.PI / 4, Math.PI / 4), toon(k % 2 ? 0xff5a5f : 0xffffff, { side: T.DoubleSide })), 1.03);
+      gaj.position.y = 2.25; sombrilla.add(gaj);
+    }
+    sombrilla.rotation.z = .12; sombrilla.position.set(1.7, alturaArena(1.7, .6), .6); B.escena.add(sombrilla);
+    const toalla = new T.Mesh(new T.BoxGeometry(1, .03, 1.9), toon(0x38b6ff)); toalla.position.set(1.25, alturaArena(1.25, 1.7) + .03, 1.7); toalla.rotation.y = .3; B.escena.add(toalla);
+    for (let k = 0; k < 3; k++) { const r = new T.Mesh(new T.BoxGeometry(1.02, .035, .22), toon(0xffffff)); r.position.set(0, 0, -.6 + k * .6); toalla.add(r); }
+    const castillo = new T.Group(), arenaC = toon(0xe0b86e, { flatShading: true });
+    castillo.add(conContorno(new T.Mesh(new T.CylinderGeometry(.45, .55, .5, 8), arenaC), 1.06));
+    for (let k = 0; k < 4; k++) { const tq = conContorno(new T.Mesh(new T.CylinderGeometry(.14, .16, .55, 8), arenaC), 1.1); const a = k * Math.PI / 2 + .4; tq.position.set(Math.cos(a) * .4, .35, Math.sin(a) * .4); castillo.add(tq); }
+    const torre = conContorno(new T.Mesh(new T.ConeGeometry(.2, .45, 8), arenaC), 1.1); torre.position.y = .5; castillo.add(torre);
+    const bandera = new T.Mesh(new T.PlaneGeometry(.22, .14), new T.MeshBasicMaterial({ color: 0xff4d6d, side: T.DoubleSide })); bandera.position.set(.11, .92, 0); castillo.add(bandera);
+    const asta = new T.Mesh(new T.CylinderGeometry(.012, .012, .4, 4), new T.MeshBasicMaterial({ color: 0x3a2a1a })); asta.position.y = .8; castillo.add(asta); castillo.scale.setScalar(.85);
+    castillo.position.set(-1.35, alturaArena(-1.35, .9) + .2, .9); B.escena.add(castillo);
+    const cubo = conContorno(new T.Mesh(new T.CylinderGeometry(.2, .15, .3, 10), toon(0xffc93c)), 1.1); cubo.position.set(-.8, alturaArena(-.8, 1.6) + .15, 1.6); B.escena.add(cubo);
+    const estrella = new T.Mesh(new T.ConeGeometry(.22, .06, 5), toon(0xff8a3d)); estrella.position.set(.8, alturaArena(.8, -.9) + .03, -.9); B.escena.add(estrella);
+    for (let i = 0; i < 10; i++) {
+      const x = (rnd(i * 11) - .5) * 9, z = -1.5 + rnd(i * 13) * 4;
+      const con = new T.Mesh(new T.SphereGeometry(.06 + rnd(i) * .04, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2), toon([0xffe0e6, 0xfff4d6, 0xffd0a8][i % 3]));
+      con.position.set(x, alturaArena(x, z), z); B.escena.add(con);
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = (i % 2 ? 1 : -1) * (5 + rnd(i) * 3), z = -3 - rnd(i * 5) * 4;
+      const r = conContorno(new T.Mesh(new T.IcosahedronGeometry(.4 + .4 * rnd(i), 0), toon(0x6f7a88, { flatShading: true })), 1.06);
+      r.position.set(x, alturaArena(x, z), z); B.escena.add(r);
     }
     B.cangrejos = [];
-    for (let i = 0; i < 3; i++) {
-      const c = new T.Group();
-      c.add(conContorno(new T.Mesh(new T.SphereGeometry(.16, 10, 8), toon(0xe0483a)), 1.12));
-      for (const l of [-1, 1]) { const p = conContorno(new T.Mesh(new T.SphereGeometry(.07, 8, 6), toon(0xe0483a)), 1.15); p.position.set(l * .2, .05, .1); c.add(p); }
-      c.position.set(-1 + i * 1.2, .12, -1.5 - i * .8); B.escena.add(c); B.cangrejos.push(c);
+    for (let i = 0; i < 2; i++) {
+      const cg = new T.Group();
+      cg.add(conContorno(new T.Mesh(new T.SphereGeometry(.16, 10, 8), toon(0xe0483a)), 1.12));
+      for (const l of [-1, 1]) { const pz = conContorno(new T.Mesh(new T.SphereGeometry(.07, 8, 6), toon(0xe0483a)), 1.15); pz.position.set(l * .2, .05, .1); cg.add(pz); }
+      cg.scale.y = .7; B.escena.add(cg); B.cangrejos.push(cg);
     }
-    B.escena.add(new T.HemisphereLight(0xffffff, 0xd8b880, .42));
-    const sol = new T.DirectionalLight(0xffffff, .62); sol.position.set(-4, 8, 6); B.escena.add(sol);
+    B.escena.add(new T.HemisphereLight(0xffffff, 0xe0c080, .45));
+    const luz = new T.DirectionalLight(0xffffff, .75); luz.position.set(-4, 8, 6); B.escena.add(luz);
   }
   function playa(variante, local, t) {
     if (!B.escena) crearPlaya();
-    // La marea sube y baja; sin Luna, apenas se mueve.
-    const amp = variante === 'playa_quieta' ? .35 + .65 * Math.exp(-local * .8) : 1;
-    const orilla = -1.2 + Math.sin(t * 1.4) * 2.6 * amp;
-    B.mar.position.set(0, .02 + (orilla + 1.2) * -.06 + .25, orilla - 20);
-    const v = B.mar.geometry.attributes.position;
-    for (let i = 0; i < v.count; i++) v.setY(i, Math.sin(v.getX(i) * .8 + t * 3) * .05 + Math.cos(v.getZ(i) * .7 + t * 2) * .05);
-    v.needsUpdate = true;
-    B.espuma.position.set(0, B.mar.position.y + .08, orilla);
-    B.cangrejos.forEach((c, i) => { c.position.x = -1 + i * 1.2 + Math.sin(t * 3 + i) * .4; c.rotation.y = Math.sin(t * 2 + i) * .4; });
-    B.camara.position.set(Math.sin(t * .3) * .2, 1.5, 7 - local * .2);
-    B.camara.lookAt(0, .9, -4);
+    // La marea sube y baja el nivel del agua; sin Luna, casi no se mueve.
+    const amp = variante === 'playa_quieta' ? .2 + .8 * Math.exp(-local * .8) : 1;
+    const nivel = Math.sin(t * 1.1) * .13 * amp;
+    const orilla = ORILLA0 + nivel / PENDIENTE;
+    B.mar.position.y = nivel;
+    const mv = B.mar.geometry.attributes.position, base = B.marBase;
+    for (let i = 0; i < mv.count; i++) {
+      const x = base[i * 3], z = base[i * 3 + 2], lejos = Math.min(1, Math.max(0, (orilla - z) / 3));
+      mv.setY(i, (Math.sin(x * .6 + t * 2.2) * .06 + Math.sin(z * 1.1 + t * 3) * .05) * lejos);
+    }
+    mv.needsUpdate = true;
+    const ondula = (m, zc, fase) => {
+      const p = m.geometry.attributes.position, b = B.espumaBase;
+      for (let i = 0; i < p.count; i++) { const x = b[i * 3]; p.setZ(i, b[i * 3 + 2] + Math.sin(x * 1.3 + fase) * .12 + Math.sin(x * .37 + fase * .6) * .2); }
+      p.needsUpdate = true; m.position.set(0, nivel + .03, zc);
+    };
+    ondula(B.espuma, orilla, t * 1.5); B.espuma.material.opacity = .95;
+    // Olas: nacen a ~5 m, avanzan hacia la orilla y se deshacen al llegar.
+    B.olas.forEach((o, k) => {
+      const f = ((t * .45 + k / 3) % 1), fuerza = variante === 'playa_quieta' ? amp : 1;
+      ondula(o, orilla - 5.5 * (1 - f), t + k * 2); o.material.opacity = Math.sin(f * Math.PI) * .9 * (.4 + .6 * fuerza);
+      o.scale.z = 1 + f * 1.5;
+    });
+    B.cangrejos.forEach((cg, i) => { const x = -2.5 + i * 4 + Math.sin(t * 2 + i) * .5, z = orilla + .9 + i * .4; cg.position.set(x, alturaArena(x, z) + .08, z); cg.rotation.y = Math.sin(t * 3 + i) * .5; });
+    B.gaviotas.forEach((g, i) => { const a = t * .25 + i * 1.6; g.position.set(Math.cos(a) * (6 + i), 7 + i * .8 + Math.sin(t * 2 + i) * .3, -12 - i * 3 + Math.sin(a) * 3); g.rotation.y = -a; g.children.forEach((w, l) => { w.rotation.z = (l ? 1 : -1) * (.35 + Math.sin(t * 7 + i) * .35); }); });
+    B.velero.position.x = 10 - t * .3; B.velero.rotation.z = Math.sin(t * 1.5) * .05;
+    B.camara.position.set(Math.sin(t * .3) * .25, 2.7, 7.6 - local * .15);
+    B.camara.lookAt(0, .7, -5);
     return B;
   }
 

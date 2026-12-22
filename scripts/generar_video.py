@@ -598,7 +598,7 @@ def renderizar_imagen(html: Path, montaje: dict, desde: float, hasta: float, des
         pagina.add_init_script("window.requestAnimationFrame = () => 0;")
         pagina.goto(html.resolve().as_uri())
         pagina.evaluate("document.fonts.ready")
-        for js in ("vendor/three.min.js", "mundo3d.js", "personaje3d.js", "transiciones.js", "motor.js"):  # escenarios 2D en el HTML
+        for js in ("vendor/three.min.js", "mapa_tierra.js", "mundo3d.js", "personaje3d.js", "transiciones.js", "motor.js"):  # escenarios 2D en el HTML
             pagina.evaluate((Path(__file__).parent / js).read_text(encoding="utf-8"))
         pagina.evaluate("tl => __configurar(tl)", montaje)
         for cuadro in range(total):
