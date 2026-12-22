@@ -158,9 +158,9 @@
     } else if (variante === 'planeta_luna') {
       // La Luna da la vuelta… y al llegar el sello hace ¡puf!
       ang = local * .5; dist = 7.4; alturaCam = 1.2;
-      const a = 1.9 + local * .6, ox = Math.cos(a) * 2.3, oz = Math.sin(a) * 2.3;
+      // Bien a la vista: arriba a la derecha, delante del planeta.
       const ar = P.arranque || 99, d = local - ar;
-      P.luna.visible = d < 0; P.luna.position.set(ox, .75 + Math.sin(a) * .25, oz); P.luna.rotation.y = local;
+      P.luna.visible = d < 0; P.luna.position.set(.85 + Math.sin(t * .8) * .12, 1.55 + Math.sin(t * 1.1) * .06, 1.5); P.luna.rotation.y = t;
       if (d >= 0 && d < 1.2) {
         P.puf.visible = true; P.puf.position.copy(P.luna.position);
         P.puf.children.forEach((b) => { b.position.copy(b.userData.dir).multiplyScalar(.1 + ease(d / .6) * .5); b.scale.setScalar(Math.max(.01, 1.2 - d)); });
@@ -272,7 +272,7 @@
     const v = arena.attributes.position;
     for (let i = 0; i < v.count; i++) { const z = v.getZ(i); v.setY(i, -z * .06 + .05 * Math.sin(v.getX(i) * 1.3)); }
     arena.computeVertexNormals();
-    B.escena.add(new T.Mesh(arena, toon(0xf3d9a0, { flatShading: true })));
+    B.escena.add(new T.Mesh(arena, toon(0xe8c47e, { flatShading: true })));
     const mg = new T.PlaneGeometry(80, 40, 40, 20); mg.rotateX(-Math.PI / 2);
     B.mar = new T.Mesh(mg, toon(0x2a8fd6, { flatShading: true, transparent: true, opacity: .93 }));
     B.escena.add(B.mar);
@@ -300,8 +300,8 @@
       for (const l of [-1, 1]) { const p = conContorno(new T.Mesh(new T.SphereGeometry(.07, 8, 6), toon(0xe0483a)), 1.15); p.position.set(l * .2, .05, .1); c.add(p); }
       c.position.set(-1 + i * 1.2, .12, -1.5 - i * .8); B.escena.add(c); B.cangrejos.push(c);
     }
-    B.escena.add(new T.HemisphereLight(0xffffff, 0xd8b880, .75));
-    const sol = new T.DirectionalLight(0xffffff, .85); sol.position.set(-4, 8, 6); B.escena.add(sol);
+    B.escena.add(new T.HemisphereLight(0xffffff, 0xd8b880, .42));
+    const sol = new T.DirectionalLight(0xffffff, .62); sol.position.set(-4, 8, 6); B.escena.add(sol);
   }
   function playa(variante, local, t) {
     if (!B.escena) crearPlaya();
