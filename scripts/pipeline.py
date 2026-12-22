@@ -288,7 +288,7 @@ def main() -> None:
     gv.efectos_de_sonido(montaje["sonidos"], duracion, sfx)
     if musica is None:  # sin música elegida: colchón ambiental suave (Behind The Lab)
         musica = trabajo / "ambiente.wav"
-        gv.ambiente(duracion, musica)
+        (gv.musica_viva if montaje.get("viaje") else gv.ambiente)(duracion, musica)
     final = carpeta / f"{nombre}.mp4"
     gv.mezclar(imagen, audio, sfx, musica, 0.0, duracion, final)
     for f in trabajo.iterdir():

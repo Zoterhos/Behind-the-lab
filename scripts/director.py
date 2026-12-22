@@ -87,6 +87,8 @@ SELLOS = {"en": {"extinct": "EXTINCT", "explod": "BOOM", "explosion": "BOOM", "i
 # Visual que ilustra cada escena: el primero de esta lista que aparezca en el texto
 # (los más concretos van antes). Se coloca justo antes de la frase que lo nombra.
 VISUALES = [
+    ("vaso", "cup cups crushed crush* squash* shrink*"),
+    ("presion", "pressure presses press* squeez*"),
     ("deriva", "flies-off fly-off drift* straight-line hurtl* fling* flung adrift"),
     ("apagon", "vanish* disappear* switched-off turn-off blink* gone vanishes"),
     ("supernova", "supernova* explod* explosion* collaps*"),
@@ -287,6 +289,10 @@ def _mood(texto: str) -> str:
 def dirigir(g: Guion) -> list[EscenaPlan]:
     # Escenas cortas (6 a 16 palabras): una idea y un visual por escena, como la referencia.
     planes = [EscenaPlan(fs) for fs in agrupar_frases(g.frases, 6, 16)]
+    # Viaje al fondo del mar: dos o más profundidades en metros y tema de océano.
+    texto_todo = " ".join(g.frases)
+    hondo = re.findall(r"(\d[\d,]*)\s*(?:meters|metres|metros)\b", texto_todo, re.I)
+    viaje = len(hondo) >= 2 and puntuar(texto_todo, _lexico(ARQUETIPOS["marina"] + " dove dive diving deepest")) > 0
     total = {k: puntuar(" ".join(g.frases), lex) for k, lex in _LEX.items()}
     orden = sorted(total, key=lambda k: -total[k])
     protagonista = orden[0] if total[orden[0]] > 0 else "nova"
@@ -301,6 +307,10 @@ def dirigir(g: Guion) -> list[EscenaPlan]:
     for n, e in enumerate(planes):
         texto = e.texto
         e.mood = _mood(texto)
+        e.profundidad = None
+        if viaje:
+            m = re.search(r"(\d[\d,]*)\s*(?:meters|metres|metros)\b", texto, re.I)
+            e.profundidad = m.group(1) if m else None
         puntos = {k: puntuar(texto, lex) for k, lex in _LEX.items()}
         # La protagonista entra con una mención; los demás necesitan dos.
         nombrados = [k for k in sorted(puntos, key=lambda k: -puntos[k])
@@ -308,8 +318,8 @@ def dirigir(g: Guion) -> list[EscenaPlan]:
         if not nombrados or nombrados == [protagonista]:
             # Ritmo de presentadoras: sola, a dúo, y le cede la escena a la secundaria.
             nombrados = [[protagonista], [protagonista, secundario], [secundario]][n % 3]
-        e.personajes = nombrados
-        if n == 0 and protagonista not in e.personajes:
+        e.personajes = ["marina"] if viaje else nombrados
+        if n == 0 and protagonista not in e.personajes and not viaje:
             e.personajes = [protagonista] + e.personajes[:1]
         # Escena de cierre (suscripción): las dos presentadoras juntas.
         if n == len(planes) - 1 and len(planes) > 2 and re.search(r"behind the lab|subscri|suscr", _plano(texto)):
@@ -339,6 +349,20 @@ def dirigir(g: Guion) -> list[EscenaPlan]:
                     ultimo_sello = n
                     break
 
+        if viaje:
+            e.lugar = "oceano"
+            # Reacciones exageradas como en la referencia: asombro al empezar, susto al final.
+            if n == 0:
+                e.estados = {"marina": "euforia"}
+            e.visual = None
+            for tipo in ("vaso", "presion"):
+                lex = dict(_VIS)[tipo]
+                i = next((i for i, f in enumerate(e.frases) if puntuar(f, lex)), None)
+                if i is not None:
+                    e.visual = (0, tipo)
+                    e.estados = {"marina": "panico"}
+                    break
+            continue
         # Visual: lo más concreto que nombra la escena; si no nombra nada, el anterior sigue
         # en otra forma (la Tierra, una estrella...) para que nunca quede vacío arriba.
         for tipo, lex in _VIS:
@@ -378,6 +402,8 @@ def escribir_md(g: Guion, planes: list[EscenaPlan], audio: str) -> str:
             cab += f" ! {e.sello}"
         out.append(cab)
         for i, f in enumerate(e.frases):
+            if i == 0 and getattr(e, "profundidad", None):
+                out.append(f"> profundidad: {e.profundidad} m")
             if e.visual and e.visual[0] == i:
                 out.append(f"> {e.visual[1]}")
             if i in e.editoriales:

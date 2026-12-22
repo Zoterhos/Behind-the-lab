@@ -137,9 +137,145 @@
     }
   }
 
+  // ---- Viaje continuo al fondo del mar (Behind The Lab, estilo de la referencia):
+  // una sola toma; la cámara baja de una parada a otra mientras la voz avanza.
+  const YM = (d) => 1500 * Math.log10(1 + Math.max(d, 0) / 40);  // profundidad -> mundo (px)
+  function profundidadEn(t) {
+    const ps = (TL.viaje && TL.viaje.paradas) || [];
+    let d = 0;
+    for (const p of ps) {
+      const k = ease((t - (p.inicio - .9)) / 1.5);  // baja en 1.5 s y llega cuando lo dice la voz
+      if (k <= 0) break;
+      d = d + (p.valor - d) * k;
+    }
+    return d;
+  }
+  function colorAgua(d) {
+    const tramos = [[0, [47, 166, 217]], [200, [20, 90, 143]], [1000, [6, 26, 51]], [4000, [2, 8, 20]], [11000, [1, 3, 9]]];
+    for (let i = 1; i < tramos.length; i++) {
+      const [d0, c0] = tramos[i - 1], [d1, c1] = tramos[i];
+      if (d <= d1) { const f = Math.max(0, (d - d0) / (d1 - d0)); return c0.map((c, j) => Math.round(c + (c1[j] - c) * f)); }
+    }
+    return tramos[tramos.length - 1][1];
+  }
+  const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  function pez(x, y, s, color, t, dir = 1) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s); ctx.rotate(Math.sin(t * 3) * .05);
+    ctx.beginPath(); ctx.ellipse(0, 0, 40, 18, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); contorno(4);
+    ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(-62, -18 + Math.sin(t * 9) * 4); ctx.lineTo(-62, 18 + Math.sin(t * 9) * 4); ctx.closePath(); ctx.fill(); contorno(4);
+    ctx.beginPath(); ctx.arc(20, -4, 5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.arc(21, -4, 2.5, 0, 7); ctx.fillStyle = TINTA; ctx.fill();
+    ctx.restore();
+  }
+  function medusa(x, y, s, t, i) {
+    ctx.save(); ctx.translate(x, y + Math.sin(t * 1.5 + i) * 14); ctx.scale(s, s);
+    halo(0, 0, 90, '255,95,184', .35);
+    ctx.beginPath(); ctx.arc(0, 0, 40, Math.PI, 0); ctx.quadraticCurveTo(0, 14 + Math.sin(t * 3 + i) * 5, -40, 0);
+    ctx.fillStyle = 'rgba(255,140,210,.75)'; ctx.fill(); contorno(4);
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,170,220,.8)';
+    for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(k * 10, 6); for (let j = 1; j < 8; j++) ctx.lineTo(k * 10 + Math.sin(t * 3 + j + k) * 6, 6 + j * 12); ctx.stroke(); }
+    ctx.restore();
+  }
+  function rape(x, y, s, t) {  // pez abisal con señuelo de luz
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    const lx = 70 + Math.sin(t * 2) * 6, ly = -95;
+    halo(lx, ly, 120, '160,255,230', .7);
+    ctx.beginPath(); ctx.moveTo(30, -40); ctx.quadraticCurveTo(60, -110, lx, ly); ctx.lineWidth = 4; ctx.strokeStyle = '#3a3f55'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(lx, ly, 9, 0, 7); ctx.fillStyle = '#c8fff2'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, 80, 58, 0, 0, 7); ctx.fillStyle = '#2b3047'; ctx.fill(); contorno(5);
+    ctx.beginPath(); ctx.moveTo(30, 18); ctx.lineTo(80, 4); ctx.lineTo(70, 40); ctx.closePath(); ctx.fillStyle = '#12141f'; ctx.fill();
+    ctx.fillStyle = '#eef4fa';
+    for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(38 + k * 8, 14 + k * 2); ctx.lineTo(42 + k * 8, 26 + k * 2); ctx.lineTo(46 + k * 8, 13 + k * 2); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(30, -14, 11, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.arc(32, -14, 5, 0, 7); ctx.fillStyle = TINTA; ctx.fill();
+    ctx.restore();
+  }
+  function ballena(x, y, s, t) {
+    ctx.save(); ctx.translate(x + Math.sin(t * .4) * 30, y); ctx.scale(s, s);
+    ctx.beginPath(); ctx.moveTo(-260, 10); ctx.quadraticCurveTo(-240, -90, 40, -80); ctx.quadraticCurveTo(200, -70, 240, 0);
+    ctx.quadraticCurveTo(200, 60, 0, 60); ctx.quadraticCurveTo(-200, 60, -260, 10); ctx.closePath();
+    ctx.fillStyle = 'rgba(30,60,95,.9)'; ctx.fill(); contorno(5);
+    ctx.beginPath(); ctx.moveTo(230, 0); ctx.lineTo(320, -60 + Math.sin(t * 2) * 12); ctx.lineTo(300, 0); ctx.lineTo(320, 60 + Math.sin(t * 2) * 12); ctx.closePath(); ctx.fill(); contorno(5);
+    ctx.beginPath(); ctx.arc(-200, -10, 7, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.restore();
+  }
+  function oceano(t, cam) {
+    const yc = YM(cam), yAt = (d) => H * .45 + (YM(d) - yc);
+    const arriba = colorAgua(Math.max(cam - 150, 0)), abajo = colorAgua(cam + 300);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, rgb(arriba)); g.addColorStop(1, rgb(abajo));
+    ctx.fillStyle = g; ctx.fillRect(-W, -H, W * 3, H * 3);
+    // Superficie: cielo, sol y olas.
+    const ys = yAt(0) - H * .2;
+    if (ys > -H) {
+      const cielo = ctx.createLinearGradient(0, ys - H, 0, ys);
+      cielo.addColorStop(0, '#7fd3ff'); cielo.addColorStop(1, '#d9f3ff');
+      ctx.fillStyle = cielo; ctx.fillRect(-W, ys - H * 2, W * 3, H * 2);
+      dibSol(W * .78, ys - 230, 70, t);
+      ctx.beginPath(); ctx.moveTo(-W, ys);
+      for (let x = -W; x <= W * 2; x += 20) ctx.lineTo(x, ys + Math.sin(x * .02 + t * 2.2) * 14);
+      ctx.lineTo(W * 2, ys + 60); ctx.lineTo(-W, ys + 60); ctx.closePath();
+      ctx.fillStyle = '#4fc0ec'; ctx.fill(); contorno(6);
+    }
+    // Rayos de sol que se apagan con la profundidad.
+    const luz = Math.max(0, 1 - cam / 260);
+    if (luz > 0) {
+      ctx.save(); ctx.globalAlpha = .22 * luz;
+      for (let i = 0; i < 7; i++) {
+        const x0 = W * (.1 + i * .14) + Math.sin(t * .5 + i) * 30;
+        const gr = ctx.createLinearGradient(0, ys, 0, ys + H * 1.2);
+        gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(1, 'rgba(255,255,230,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x0, ys); ctx.lineTo(x0 + 50, ys); ctx.lineTo(x0 + 220, ys + H * 1.4); ctx.lineTo(x0 + 60, ys + H * 1.4); ctx.fill();
+      }
+      ctx.restore();
+    }
+    // Vida según la profundidad (cada animal vive a su profundidad real aproximada).
+    for (let i = 0; i < 4; i++) pez(W * (.15 + i * .22) + Math.sin(t * .7 + i) * 50, yAt(40 + i * 15), .9, ['#ffd23f', '#ff8a3d', '#38e1ff', '#ffd23f'][i], t + i, i % 2 ? -1 : 1);
+    ballena(W * .3, yAt(320), 1.1, t);
+    for (let i = 0; i < 4; i++) medusa(W * (.15 + i * .25), yAt(800 + i * 180), .9 + (i % 2) * .3, t, i);
+    rape(W * .26, yAt(1700), 1.15, t);
+    medusa(W * .82, yAt(2600), 1.1, t, 7);
+    rape(W * .75, yAt(5200), .9, t + 2);
+    // Fondo de la fosa.
+    const yf = yAt(10935) + H * .38;
+    if (yf < H * 2) {
+      ctx.beginPath(); ctx.moveTo(-W, yf);
+      for (let x = -W; x <= W * 2; x += 40) ctx.lineTo(x, yf + Math.sin(x * .013) * 30);
+      ctx.lineTo(W * 2, yf + H); ctx.lineTo(-W, yf + H); ctx.closePath();
+      ctx.fillStyle = '#1a1712'; ctx.fill(); contorno(6);
+      for (let i = 0; i < 6; i++) { const x = W * (.08 + i * .17); ctx.beginPath(); ctx.moveTo(x, yf + 10); ctx.quadraticCurveTo(x + Math.sin(t + i) * 14, yf - 50, x + 6, yf - 90); ctx.lineWidth = 9; ctx.strokeStyle = '#d8d2c4'; ctx.stroke(); ctx.beginPath(); ctx.arc(x + 6, yf - 92, 9, 0, 7); ctx.fillStyle = '#ff4d6d'; ctx.fill(); }
+    }
+    // Nieve marina: sube cuando la cámara baja (da la sensación de descenso).
+    for (let i = 0; i < 70; i++) {
+      const x = rnd(i * 3.3) * W + Math.sin(t * .6 + i) * 12;
+      const y = ((rnd(i * 7.1) * H - (YM(cam) * .9) - t * 18) % H + H) % H;
+      ctx.fillStyle = `rgba(230,245,255,${.25 + .35 * rnd(i)})`;
+      ctx.beginPath(); ctx.arc(x, y, 1.5 + rnd(i * 1.7) * 3, 0, 7); ctx.fill();
+    }
+    // Viñeta de oscuridad que se cierra al bajar.
+    const os = Math.min(.85, cam / 4000);
+    const v = ctx.createRadialGradient(W / 2, H * .62, W * .25, W / 2, H * .62, H * .75);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${os})`);
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+  function indicadorProfundidad(t) {
+    const ps = (TL.viaje && TL.viaje.paradas) || [];
+    if (!ps.length || t < ps[0].inicio - .9) return;
+    const d = profundidadEn(t), a = Math.min(1, (t - (ps[0].inicio - .9)) / .3);
+    const texto = '▼ ' + Math.round(d).toLocaleString('en-US') + ' M';
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, H * .95);
+    ctx.font = '900 66px Montserrat, sans-serif';
+    const ancho = Math.max(ctx.measureText('▼ 10,935 M').width + 80, 420), alto = 104;
+    rr(-ancho / 2, -alto / 2, ancho, alto, 20); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = TINTA; ctx.stroke();
+    ctx.fillStyle = TINTA; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(texto, 0, 4);
+    ctx.restore();
+  }
+
   // Dónde va cada personaje según el tipo de plano.
   function colocar(plano) {
     const cs = plano.personajes;
+    if (TL.viaje) {
+      const s = cs.length > 1 ? 1.25 : 1.4;
+      return cs.map((c, i) => ({ c, x: cs.length > 1 ? W * (.32 + .36 * i) : W / 2, y: H * .9, s }));
+    }
     if (plano.tipo === 'primer') {
       const c = cs[plano.foco % cs.length];
       return [{ c, x: W / 2, y: H * .30 + 400 * 3.7, s: 3.7 }];
@@ -169,8 +305,9 @@
     ctx.save();
     const zf = (1 + (zoom - 1) * .5) * (1 + .12 * empuje);
     ctx.translate(W / 2 + dx * .4, H / 2 + dy * .4); ctx.scale(zf, zf); ctx.translate(-W / 2, -H / 2);
-    fondo(plano.mood, t, plano.semilla, plano.lugar);
-    for (const v of TL.visuales || []) if (v.escena === plano.escena) visual(v, t);
+    if (TL.viaje) oceano(t, profundidadEn(t));
+    else fondo(plano.mood, t, plano.semilla, plano.lugar);
+    if (!TL.viaje) for (const v of TL.visuales || []) if (v.escena === plano.escena) visual(v, t);
     ctx.restore();
 
     ctx.save();
@@ -188,19 +325,34 @@
         ch.tickerColor = v < 0 ? '#ef4444' : c.saldo > c.antes ? '#22c55e' : c.saldo < c.antes ? '#f97316' : null;
       } else { ch.ticker = ORIGINAL[Number(c.id)]; ch.tickerColor = null; }
       // Al empezar la escena entran caminando desde los lados.
-      const k = plano.entra === false ? 1 : ease(desdeEscena / .7);
+      const k = TL.viaje || plano.entra === false ? 1 : ease(desdeEscena / .7);
       const lado = lista.length === 1 ? (plano.dir > 0 ? 1 : -1) : (i < lista.length / 2 ? -1 : 1);
       let px = x + (1 - k) * lado * W * .75, py = y;
       if (k < 1) py -= Math.abs(Math.sin(desdeEscena * 14)) * 28 * s;
       // Se pasean un poco por el escenario.
       if (plano.tipo === 'grupo') px += Math.sin(t * .9 + i * 2) * 35;
+      if (TL.viaje) {
+        // Nada: entra zambulléndose desde arriba y luego flota con un vaivén suave.
+        px += Math.sin(t * .8 + i) * 22; py += Math.sin(t * 1.3 + i) * 12;
+        if (t < 1.1) py -= (1 - ease(t / 1.1)) * H * .9;
+        burbujas(px, py - 400 * s, t, i);
+      }
       accion(c.accion, ch, px, py, s, t, local, plano, i);
     });
     ctx.restore();
   }
 
+  function burbujas(x, y, t, i) {
+    for (let k = 0; k < 7; k++) {
+      const f = (t * .7 + k / 7 + i * .3) % 1;
+      ctx.beginPath(); ctx.arc(x + Math.sin(f * 9 + k) * 18, y - f * 380, 5 + k % 3 * 3, 0, 7);
+      ctx.lineWidth = 3; ctx.strokeStyle = `rgba(220,245,255,${.8 * (1 - f)})`; ctx.stroke();
+    }
+  }
+
   // ---- Acciones: lo que hace cada personaje dentro del plano.
   function accion(nombre, ch, px, py, s, t, local, plano, i) {
+    if (TL.viaje && (nombre === 'abatido' || nombre === 'llora')) nombre = 'suda';  // bajo el agua no hay nube de lluvia
     const dur = plano.fin - plano.inicio;
     let sy = 1, rot = 0;
     if (nombre === 'camina') { px += (local / dur - .5) * 260 * (plano.dir || 1); py -= Math.abs(Math.sin(t * 9 + i)) * 16 * s; }
@@ -436,6 +588,49 @@
     ctx.globalAlpha = 1;
   }
 
+  // Visuales del viaje: en la franja entre los subtítulos y la cabeza del personaje.
+  function visualViaje(v, t) {
+    const local = t - v.inicio;
+    if (local < 0 || t > v.fin + .3) return;
+    const sale = Math.min(1, (v.fin + .3 - t) / .3), entra = easeBack(local / .4);
+    const cx = W / 2, cy = H * .43;
+    ctx.save(); ctx.globalAlpha = Math.max(0, sale);
+    ctx.translate(cx, cy); ctx.scale(entra, entra);
+    if (v.tipo === 'presion') {
+      // Un coche aplastando un pulgar: la presión a esa profundidad.
+      const baja = Math.min(1, local / .6), apl = .5 + .5 * Math.sin(Math.min(local, 3) * 9) * Math.exp(-local * 2);
+      ctx.beginPath(); ctx.ellipse(0, 120, 70, 120, 0, Math.PI, 0); ctx.lineTo(70, 200); ctx.lineTo(-70, 200); ctx.closePath();
+      ctx.fillStyle = '#e2b08c'; ctx.fill(); contorno(7);
+      ctx.beginPath(); ctx.ellipse(0, 40, 42, 32, 0, 0, 7); ctx.fillStyle = '#f6d8c6'; ctx.fill(); contorno(4);
+      ctx.save(); ctx.translate(0, -230 + 210 * ease(baja) + apl * 8);
+      rr(-170, -70, 340, 90, 30); ctx.fillStyle = '#ff4d6d'; ctx.fill(); contorno(7);
+      rr(-95, -130, 190, 70, 26); ctx.fillStyle = '#ff4d6d'; ctx.fill(); contorno(7);
+      rr(-75, -115, 70, 45, 10); ctx.fillStyle = '#9fe7ff'; ctx.fill(); contorno(4);
+      rr(10, -115, 65, 45, 10); ctx.fillStyle = '#9fe7ff'; ctx.fill(); contorno(4);
+      for (const x of [-100, 100]) { ctx.beginPath(); ctx.arc(x, 25, 36, 0, 7); ctx.fillStyle = '#20232e'; ctx.fill(); contorno(5); }
+      ctx.restore();
+      if (local > .6) {
+        ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        for (const [dx, dy] of [[-150, 60], [150, 60], [-130, 160], [130, 160]]) { const o = Math.sin(t * 14) * 6; ctx.beginPath(); ctx.moveTo(dx * 1.3 + o, dy); ctx.lineTo(dx, dy); ctx.stroke(); }
+      }
+    } else if (v.tipo === 'vaso') {
+      // Vaso de espuma que la presión encoge.
+      const f = ease(Math.max(0, (local - .8) / 1.1)), esc = 1 - .72 * f;
+      const temblor = f > 0 && f < 1 ? Math.sin(t * 50) * 5 : 0;
+      ctx.save(); ctx.translate(temblor, 140); ctx.scale(esc, esc * (1 - .08 * Math.sin(f * Math.PI)));
+      ctx.beginPath(); ctx.moveTo(-110, -300); ctx.lineTo(110, -300); ctx.lineTo(75, 0); ctx.lineTo(-75, 0); ctx.closePath();
+      ctx.fillStyle = '#f7f3ea'; ctx.fill(); contorno(8);
+      ctx.beginPath(); ctx.ellipse(0, -300, 110, 22, 0, 0, 7); ctx.fillStyle = '#e6e0d2'; ctx.fill(); contorno(6);
+      ctx.fillStyle = '#38e1ff'; ctx.font = '900 46px Montserrat, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('LAB', 0, -130);
+      ctx.restore();
+      if (f > .1) {
+        ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 6;
+        for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2, r1 = 230 - 60 * f; ctx.beginPath(); ctx.moveTo(Math.cos(an) * (r1 + 50), 60 + Math.sin(an) * (r1 + 50)); ctx.lineTo(Math.cos(an) * r1, 60 + Math.sin(an) * r1); ctx.stroke(); }
+      }
+    }
+    ctx.restore();
+  }
+
   function visual(v, t) {
     const local = t - v.inicio;
     if (local < 0 || t > v.fin + .3) return;
@@ -543,7 +738,7 @@
   // suena resaltada. Entra con un pequeño impulso y no parpadea entre bloques.
   function subtitulo(g, t) {
     if (t < g.inicio || t > g.fin) return;
-    const y0 = H * (W < H ? .47 : .86), maxAncho = W - 110;
+    const y0 = H * (W < H ? (TL.viaje ? .2 : .47) : .86), maxAncho = W - 110;
     ctx.save(); ctx.textBaseline = 'middle';
     // Tamaño que hace caber la línea más larga (hasta 42 caracteres).
     let tam = W < H ? 62 : 54;
@@ -615,6 +810,10 @@
       dibujarPlano(plano, t);
     }
 
+    if (TL.viaje) {
+      for (const v of TL.visuales || []) visualViaje(v, t);
+      indicadorProfundidad(t);
+    }
     for (const ob of TL.objetos || []) objeto(ob, t);
     for (const ed of TL.editoriales || []) editorial(ed, t);
     for (const st of TL.sellos) sello(st, t);

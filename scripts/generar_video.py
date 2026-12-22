@@ -59,7 +59,10 @@ OBJETOS = ["movil", "tarjeta", "billetes"]
 # plano desde la palabra en que aparecen hasta el final de la escena (o el siguiente visual).
 VISUALES = ["sol", "apagon", "tierra", "deriva", "luz", "reloj", "estrella", "supernova",
             "agujero", "atomo", "celula", "luna", "galaxia", "cerebro"]
-OBJETOS += VISUALES
+# Viaje continuo (como la referencia de MIKE): "> profundidad: 200 m" marca una parada
+# de un descenso al fondo del mar; la cámara baja sin cortes de una a otra.
+VISUALES += ["presion", "vaso"]
+OBJETOS += VISUALES + ["profundidad"]
 # Una sola toma por escena con un movimiento de cámara lento, y fundidos entre escenas.
 CAMARA_CONTINUA = True
 TRANSICIONES_ALIAS = {"persiana": "persiana", "whip": "whip", "barrido": "whip", "iris": "iris", "foco": "iris",
@@ -409,6 +412,8 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
 
     planos, sellos, subtitulos, sonidos, objetos, editoriales = [], [], [], [], [], []
     visuales: list[dict] = []
+    paradas: list[dict] = []
+    viaje = any(ob["tipo"] == "profundidad" for e in escenas for ob in e.objetos)
     saldos: dict[str, float] = {}  # último saldo mostrado de cada personaje
     n_plano = 0
     mood_anterior = None
@@ -474,15 +479,22 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
             })
             planos[-1]["_ids"] = [f["id"] for f in figuras]
             n_plano += 1
+        for ob in e.objetos:
+            if ob["tipo"] == "profundidad":
+                cifra = re.sub(r"[^\d]", "", ob["titulo"] or "") or "0"
+                t0 = _momento(e, ob["pos"])
+                paradas.append({"inicio": t0, "valor": int(cifra)})
+                sonidos.append(("sonar", t0 + .5))
         vis = [ob for ob in e.objetos if ob["tipo"] in VISUALES]
         for k, ob in enumerate(vis):
             ini = max(_momento(e, ob["pos"]) - .25, e.inicio)
             fin = _momento(e, vis[k + 1]["pos"]) - .25 if k + 1 < len(vis) else e.fin
             visuales.append(dict(ob, inicio=ini, fin=fin, escena_fin=e.fin, escena=escenas.index(e)))
-            sonidos.append(("golpe" if ob["tipo"] in ("apagon", "supernova") else "brillo",
-                            ini + (1.6 if ob["tipo"] == "apagon" else .15)))
+            sonidos.append({"apagon": ("golpe", ini + 1.6), "supernova": ("golpe", ini + .9),
+                            "presion": ("presion", ini + .3), "vaso": ("crujido", ini + 1.0)}
+                           .get(ob["tipo"], ("brillo", ini + .15)))
         for ob in e.objetos:
-            if ob["tipo"] in VISUALES:
+            if ob["tipo"] in VISUALES or ob["tipo"] == "profundidad":
                 continue
             ini = _momento(e, ob["pos"])
             dur = 2.6 if ob["tipo"] == "billetes" else 2.0
@@ -498,7 +510,14 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
         mood_anterior = e.mood
         editoriales += _destacados(e)
 
-    dirigir_transiciones(planos, escenas, objetos, sonidos)
+    if viaje:
+        # Una sola toma continua: sin transiciones entre escenas, la cámara sigue bajando.
+        sonidos.insert(0, ("chapuzon", .25))
+        for ed in editoriales[:]:
+            if re.search(r"METERS|METRES|METROS", ed["texto"]):
+                editoriales.remove(ed)  # la profundidad ya va en el indicador de abajo
+    else:
+        dirigir_transiciones(planos, escenas, objetos, sonidos)
     # Gráficos editoriales: no encima de un objeto o un sello, y con aire entre ellos.
     ocupado = [(o["inicio"], o["fin"]) for o in objetos] + [(x["inicio"], x["fin"]) for x in sellos]
     elegidos = []
@@ -527,7 +546,8 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
 
     return {"ancho": ancho, "alto": alto, "planos": planos, "sellos": sellos,
             "subtitulos": subtitulos, "sonidos": sonidos, "objetos": objetos,
-            "editoriales": editoriales, "visuales": visuales}
+            "editoriales": editoriales, "visuales": visuales,
+            "viaje": {"tipo": "oceano", "paradas": paradas} if viaje else None}
 
 
 # ---------------------------------------------------------------- imagen
@@ -612,8 +632,56 @@ def efectos_de_sonido(sonidos: list, duracion: float, destino: Path, tasa: int =
         cling[int(.12 * tasa):] += cling[:n - int(.12 * tasa)] * .6
         return cling * .3
 
+    def ruido_filtrado(n, corte, semilla):
+        r = np.random.default_rng(semilla).standard_normal(n)
+        out, y = np.zeros(n), 0.0
+        for i in range(n):
+            y += corte * (r[i] - y)
+            out[i] = y
+        return out / (np.abs(out).max() + 1e-9)
+
+    def chapuzon():
+        # Zambullida: golpe de agua y burbujas que suben.
+        n = int(1.4 * tasa)
+        t = np.arange(n) / tasa
+        agua = ruido_filtrado(n, .08, 11) * env(n, .01, .25) * .6
+        burb = np.zeros(n)
+        for k in range(14):
+            a = int((.15 + k * .07) * tasa)
+            m = int(.06 * tasa)
+            tt = np.arange(m) / tasa
+            f = 500 + k * 37 + 900 * tt / .06
+            burb[a:a + m] += np.sin(2 * np.pi * np.cumsum(f) / tasa) * np.hanning(m) * .12
+        return agua + burb
+
+    def sonar():
+        n = int(1.6 * tasa)
+        t = np.arange(n) / tasa
+        ping = np.sin(2 * np.pi * 1180 * t) * env(n, .005, .5)
+        eco = np.zeros(n); d = int(.32 * tasa)
+        eco[d:] = ping[:n - d] * .35
+        return (ping + eco) * .22
+
+    def presion():
+        # Crujido grave del agua apretando.
+        n = int(1.6 * tasa)
+        t = np.arange(n) / tasa
+        f = 55 + 8 * np.sin(2 * np.pi * 3 * t)
+        return (np.sin(2 * np.pi * np.cumsum(f) / tasa) * .5 + ruido_filtrado(n, .02, 5) * .3) * env(n, .2, .6) * .7
+
+    def crujido():
+        n = int(.7 * tasa)
+        out = np.zeros(n)
+        r = np.random.default_rng(9)
+        for k in range(22):
+            a = int(r.uniform(0, .5) * tasa)
+            m = int(.012 * tasa)
+            out[a:a + m] += r.standard_normal(m) * np.hanning(m) * r.uniform(.2, .5)
+        return out * .8
+
     soplos = [soplo(k, f) for k, f in enumerate((1.0, 1.122, .891))]
-    banco = {"golpe": golpe(), "brillo": brillo(), "caja": caja()}
+    banco = {"golpe": golpe(), "brillo": brillo(), "caja": caja(), "chapuzon": chapuzon(),
+             "sonar": sonar(), "presion": presion(), "crujido": crujido()}
     pista = np.zeros(int((duracion + 2) * tasa))
     ultimo, n_soplo = -1.0, 0
     for nombre, t in sorted(sonidos, key=lambda x: x[1]):
@@ -628,6 +696,48 @@ def efectos_de_sonido(sonidos: list, duracion: float, destino: Path, tasa: int =
         i = int(max(t - (.35 if nombre == "whoosh" else 0), 0) * tasa)
         pista[i:i + len(s)] += s[:len(pista) - i]
     pista = np.clip(pista, -1, 1)
+    with wave.open(str(destino), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(tasa)
+        w.writeframes((pista * 32767).astype("<i2").tobytes())
+
+
+def musica_viva(duracion: float, destino: Path, tasa: int = 44100) -> None:
+    """Fondo con pulso, curioso y alegre (como el de la referencia): bajo, punteos de
+    sintetizador en escala pentatónica y un golpe suave, a 112 bpm. Va bajo la voz."""
+    import numpy as np
+
+    n = int((duracion + 1) * tasa)
+    pista = np.zeros(n)
+    negra = 60 / 112
+    rng = np.random.default_rng(21)
+    escala = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33]
+    bajos = [65.41, 65.41, 87.31, 98.0]
+
+    def nota(f, largo, vol, brillo=3.0):
+        m = int(largo * tasa)
+        tt = np.arange(m) / tasa
+        onda = np.sin(2 * np.pi * f * tt) + .35 * np.sin(4 * np.pi * f * tt) + .12 * np.sin(6 * np.pi * f * tt)
+        return onda * np.exp(-tt * brillo) * np.minimum(tt / .005, 1) * vol
+
+    k = 0
+    t = 0.0
+    while t < duracion + 1:
+        i = int(t * tasa)
+        compas = int(t / (negra * 4))
+        if k % 2 == 0:  # bajo en cada tiempo
+            s = nota(bajos[compas % 4], negra * 1.8, .5, 2.2)
+            pista[i:i + len(s)] += s[:n - i]
+        if k % 4 == 0:  # golpe suave
+            m = int(.25 * tasa); tt = np.arange(m) / tasa
+            s = np.sin(2 * np.pi * (50 + 90 * np.exp(-tt * 30)) * tt) * np.exp(-tt * 14) * .6
+            pista[i:i + m] += s[:n - i]
+        if rng.random() < .7:  # punteo en corcheas
+            s = nota(escala[rng.integers(len(escala))] * (2 if rng.random() < .2 else 1), negra, .22, 6.0)
+            pista[i:i + len(s)] += s[:n - i]
+        t += negra / 2
+        k += 1
+    pista /= np.abs(pista).max() + 1e-9
+    pista *= .55
     with wave.open(str(destino), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(tasa)
         w.writeframes((pista * 32767).astype("<i2").tobytes())
