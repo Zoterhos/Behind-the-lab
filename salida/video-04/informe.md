@@ -15,7 +15,7 @@
 - Planos: 17
 - Transiciones usadas: whip ×4, zoom ×5
 - Tramos quietos > 1.5 s: 0
-- Tiempos por paso: escenas 0 s, subtítulos 25 s, metadatos y miniaturas 14 s, render 422 s, mezcla y comprobaciones 7 s
+- Tiempos por paso: escenas 0 s, subtítulos 23 s, metadatos y miniaturas 14 s, render 448 s, mezcla y comprobaciones 6 s
 
 ## Errores (0)
 
