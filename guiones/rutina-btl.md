@@ -1,0 +1,46 @@
+# Rutina diaria de Behind The Lab (2 videos al día)
+
+Pedido de MIKE (22-dic-2026): "haz dos videos diarios de behind the lab y súbelos a YouTube y Facebook".
+La tarea programada sigue esta guía. Todo lo publicado va en inglés.
+
+## Guion
+- Formato "What If...?" de ciencia/espacio, gancho hipotético en la 1ª frase y revelación grande al final.
+  Referencia de estilo: youtube.com/shorts/XhAmMw7DQog (lo visual ilustra la idea paso a paso).
+- 110-135 palabras (≈45-55 s con la voz Jeffery). Cierre fijo: "Follow Behind The Lab for more."
+- Ciencia correcta: revisar cada dato antes de grabar la voz.
+- `entrada/video-NN.txt`: cabecera `titulo:`, `miniatura:` (2-3 palabras, sin repetir), `idioma: en`, línea en blanco y el texto
+  limpio (sin etiquetas: los subtítulos salen de aquí).
+
+## Voz
+- ElevenLabs, voz "Jeffery S" voice_id xsYWBkbz4Rx81JLaT6yH, model eleven_v4, generations_count 1.
+- Bajar el mp3 por fallback_download_url (storage.googleapis.com) a `entrada/video-NN.mp3`.
+- Si ElevenLabs falla ("Query rejected by admin query settings"), no reintentar: avisar a MIKE (él genera la voz en la web).
+
+## Escenas (`entrada/video-NN.md`, dirigidas a mano; ver video-03.md y video-04.md)
+- Una frase corta por escena (2-3 s), 14-18 escenas. Cabecera: `## personaje: mood [lugar] ~ transición`.
+- Personajes 3D aprobados: `orion` y `lyra` (los demás aún son 2D: no usarlos de protagonista).
+- Lugares 3D: planeta_para, planeta_oceanos, planeta_dia, planeta_gira, planeta_luna, planeta_tambalea, planeta_frena,
+  superficie, superficie_vuela, superficie_vacia, superficie_calor, superficie_hielo, superficie_noche, playa, playa_quieta.
+  Variar lugares; si un tema necesita otro escenario, crearlo en scripts/mundo3d.js y revisarlo en una imagen fija antes.
+- Moods: euforia / normal / panico, con acción explícita en el pánico (tiembla, suda, vuela, agarra, salta) para evitar la nube "abatido".
+- Transiciones alternando `~ zoom`, `~ whip`, `~ corte` (gags), `~ fundido` (poco). Sin sonido de transición.
+- Extras: `* DATO` (tarjeta abajo), `> globo`, `! SELLO` en la cabecera.
+
+## Render y revisión
+- Push de entrada/video-NN.mp3 + .md + .txt a main (commits separados mp3 al final) → Action → Release video-NN.
+- Descargar el mp4 de la Release y revisar fotogramas cada ~1.2 s a tamaño celular: caras no tapadas por subtítulos,
+  escenas legibles, nada vacío. Si falla algo, corregir el .md y volver a empujar.
+
+## Publicación
+- Facebook (Windsor facebook_organic, cuenta 1532748296586890): Reel con título + 1-2 frases + "Follow Behind The Lab for more science, space and the unknown." + 3 hashtags.
+- YouTube (Windsor youtube, cuenta 241825): público, categoría 28, made_for_kids false, descripción en inglés:
+  1-2 frases + "Subscribe to Behind The Lab for more science, space and the unknown." + #Science #Space #Shorts. Sin capítulos ni SRT.
+  Luego miniatura thumbnail-9x16.png (falla mientras el canal no esté verificado: no es error grave).
+- Windsor gratis = 1 subida a YouTube al día (se reinicia a medianoche del Pacífico). Si rechaza el 2º video por el límite,
+  dejarlo anotado abajo en "Pendientes de YouTube" y subirlo primero al día siguiente.
+
+## Temas usados
+- What If Earth Stopped Spinning? (video-03)
+- What If the Moon Disappeared Tonight? (video-04)
+
+## Pendientes de YouTube
