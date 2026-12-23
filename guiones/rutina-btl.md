@@ -36,11 +36,13 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 - YouTube (Windsor youtube, cuenta 241825): público, categoría 28, made_for_kids false, descripción en inglés:
   1-2 frases + "Subscribe to Behind The Lab for more science, space and the unknown." + #Science #Space #Shorts. Sin capítulos ni SRT.
   Luego miniatura thumbnail-9x16.png (falla mientras el canal no esté verificado: no es error grave).
-- Windsor gratis = 1 subida a YouTube al día (se reinicia a medianoche del Pacífico). Si rechaza el 2º video por el límite,
-  dejarlo anotado abajo en "Pendientes de YouTube" y subirlo primero al día siguiente.
+- Windsor gratis = 1 subida a YouTube al día (se reinicia a medianoche del Pacífico). Decisión de MIKE (23-dic): el 1er video
+  sale solo en YouTube; el 2º lo sube él a mano en YouTube Studio. Para el 2º (y para cualquiera que Windsor rechace por el
+  límite) dejar en /mnt/project-files/behind-the-lab/youtube-manual/video-NN/ el mp4, la miniatura thumbnail-9x16.png y un
+  texto con título y descripción en inglés listos para copiar, y avisar a MIKE. No hay cola: no se sube nada al día siguiente.
+  Los 2 videos salen siempre en Facebook.
 
 ## Temas usados
 - What If Earth Stopped Spinning? (video-03)
 - What If the Moon Disappeared Tonight? (video-04)
 
-## Pendientes de YouTube
