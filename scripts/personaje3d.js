@@ -308,6 +308,7 @@
     up: { bi: [2.55, .1, .35], bd: [2.55, .1, .35] },
     face: { bi: [1.25, .2, .2, 1.7], bd: [1.25, .2, .2, 1.7] },
     vuela: { bi: [1.9, .2, .4], bd: [2.2, -.2, .7], pi: [.3, .45, .5], pd: [-.4, .5, .2] },
+    patina: { bi: [1.5, .1, .1], bd: [1.5, .1, .1], pi: [0, .03, 0], pd: [.1, .12, .9] },
     agarra: { bi: [2.95, .1, .1], bd: [2.85, .2, .15], pi: [.1, .08, .1], pd: [-.1, .08, .2] },
   };
   function posar(R, pose, t, mood, camina) {
@@ -383,6 +384,7 @@
       const mood = op.mood || 'neutral';
       let pose = op.pose || (mood === 'win' ? 'up' : mood === 'crash' ? 'face' : 'hold');
       posar(MODELOS[ch.id], pose, op.t || 0, mood, op.camina);
+      if (op.giro) MODELOS[ch.id].cuerpo.rotation.y += op.giro;
       if (op.yaw != null) { MODELOS[ch.id].cuerpo.rotation.y = op.yaw; MODELOS[ch.id].cabeza.rotation.y = 0; }
       renderer.render(escena, camara);
       // Sombra en el piso.

@@ -4,7 +4,13 @@
 //
 // Escenarios: planeta_para (la Tierra frena en seco), planeta_oceanos (el agua se va a los polos),
 // planeta_dia (un lado arde y el otro se congela), superficie (pueblo con casas y árboles),
-// superficie_vuela (todo sale disparado de lado), superficie_vacia (queda el suelo pelado y un poste).
+// superficie_vuela (todo sale disparado de lado), superficie_vacia (queda el suelo pelado y un poste),
+// superficie_flota (sin gravedad: todo sube despacio), superficie_cae (todo se desploma y rebota),
+// superficie_tiembla (terremoto con grietas), superficie_torre (edificio de 20 pisos y nivel del mar),
+// superficie_inundada (el agua sube por la calle), playa_sube (el mar se come la playa),
+// planeta_deshielo (se derrite el hielo), planeta_nucleo (corte con el núcleo), planeta_expande
+// (el planeta se hincha), planeta_aire (la atmósfera se escapa), planeta_ecuador (el agua se va al
+// ecuador), planeta_florida (Florida desaparece bajo el mar).
 (() => {
   if (!window.THREE) return;
   const T = THREE;
@@ -80,7 +86,7 @@
     // Continentes reales (mapa_tierra.js, Natural Earth): textura con costas suaves, aguas someras
     // claras en la orilla, selvas, desiertos y hielo; sombreado de caricatura encima.
     const M = window.MAPA_TIERRA;
-    const textura = (fondoMar) => {
+    const textura = (fondoMar, sinHielo, sinFlorida) => {
       const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
       const g = c.getContext('2d');
       g.fillStyle = fondoMar; g.fillRect(0, 0, c.width, c.height);
@@ -95,7 +101,7 @@
           const cv = document.createElement('canvas'); cv.width = M.ancho; cv.height = M.alto; cv.getContext('2d').putImageData(im, 0, 0);
           return cv;
         };
-        const PAL = [null, [86, 170, 66], [214, 164, 88], [246, 250, 255], [38, 128, 62], [104, 140, 88]];
+        const PAL = [null, [86, 170, 66], [214, 164, 88], sinHielo ? [150, 122, 92] : [246, 250, 255], [38, 128, 62], [104, 140, 88]];
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
         // Aguas someras: halo claro alrededor de las costas.
         g.save(); g.filter = 'blur(10px)'; g.globalAlpha = .8;
@@ -111,11 +117,21 @@
         g.save(); g.globalCompositeOperation = 'destination-over'; g.filter = 'blur(1.5px)';
         g.drawImage(mk((cl) => cl ? [30, 60, 40] : null), -1, -1, c.width + 2, c.height + 2); g.restore();
       }
-      const tx = new T.CanvasTexture(c); tx.anisotropy = 4;
+      if (sinFlorida) {
+        // Florida y la costa baja del Golfo, bajo el agua (lon/lat → píxel del mapa).
+        g.fillStyle = '#4aa6dc'; g.filter = 'blur(2px)';
+        for (const [lon, lat, rx, ry] of [[-81.5, 27.5, 3.4, 4], [-83.5, 30, 4, 1.6], [-90.5, 29.8, 3.6, 1.6], [-79.8, 32.6, 2.2, 1.6]]) {
+          g.beginPath(); g.ellipse((lon + 180) / 360 * c.width, (90 - lat) / 180 * c.height, rx / 360 * c.width, ry / 180 * c.height, 0, 0, 7); g.fill();
+        }
+        g.filter = 'none';
+      }
+      const tx = new T.CanvasTexture(c); tx.anisotropy = 8;
       return tx;
     };
     P.texMar = textura('#1f78c8');
     P.texFondo = textura('#b08a5a');   // fondo marino al descubierto (cuando el agua se va a los polos)
+    P.texSinHielo = textura('#1f78c8', true);
+    P.texSinFlorida = textura('#1f78c8', true, true);
     P.suelo = conContorno(new T.Mesh(new T.SphereGeometry(1, 128, 80), toon(0xffffff, { map: P.texMar })), 1.022);
     P.suelo.rotation.y = -Math.PI / 2;   // alinea el meridiano de Greenwich con el mapa
     P.tierra.add(P.suelo);
@@ -137,6 +153,31 @@
       P.nubes.add(n);
     }
     P.tierra.add(P.nubes);
+    // Capa del planeta sin hielo: se funde encima cuando todo se derrite (planeta_deshielo).
+    P.deshielo = new T.Mesh(new T.SphereGeometry(1.002, 128, 80), toon(0xffffff, { map: P.texSinHielo, transparent: true, opacity: 0 }));
+    P.deshielo.rotation.y = -Math.PI / 2; P.deshielo.visible = false; P.tierra.add(P.deshielo);
+    // Corte de la Tierra: a la corteza le falta una cuña y se ven manto, núcleo externo e interno.
+    P.corte = new T.Group();
+    const ini = Math.PI * .84, largo = Math.PI * 1.32;
+    const cascara = new T.SphereGeometry(1, 128, 80, ini, largo), uv = cascara.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (ini + uv.getX(i) * largo) / (Math.PI * 2));
+    P.texMar.wrapS = T.RepeatWrapping;
+    P.corte.add(conContorno(new T.Mesh(cascara, toon(0xffffff, { map: P.texMar })), 1.022));
+    for (const phi of [ini, ini + largo]) {
+      const cara = new T.Group(); cara.rotation.y = phi + Math.PI;
+      [[1, 0x5a3420], [.955, 0xd9481f], [.75, 0xf26a21], [.55, 0xffa51f]].forEach(([r, col], k) => {
+        const m = new T.Mesh(new T.CircleGeometry(r, 64, -Math.PI / 2, Math.PI), new T.MeshBasicMaterial({ color: col, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -k * 2, polygonOffsetUnits: -k * 8 }));
+        m.renderOrder = k; cara.add(m);
+      });
+      P.corte.add(cara);
+    }
+    P.nucleo = conContorno(new T.Mesh(new T.SphereGeometry(.34, 40, 28), new T.MeshBasicMaterial({ color: 0xfff3a0 })), 1.05);
+    P.corte.add(P.nucleo); P.corte.visible = false; P.escena.add(P.corte);
+    // Capas de aire que se escapan (planeta_aire).
+    P.aire = [0, 1, 2].map(() => {
+      const m = new T.Mesh(new T.SphereGeometry(1, 48, 32), new T.MeshBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0, side: T.BackSide, depthWrite: false }));
+      m.visible = false; P.escena.add(m); return m;
+    });
     P.tierra.rotation.z = .41;  // inclinación del eje
     P.escena.add(P.tierra);
     // Luna con cráteres (planeta_luna).
@@ -193,6 +234,8 @@
       P.amb.color.set(0x2a4a9a); P.amb.intensity = .25;
     }
     P.luna.visible = false; P.puf.visible = false; P.tierra.rotation.set(0, 0, .41);
+    P.tierra.visible = true; P.tierra.scale.setScalar(1); P.corte.visible = false; P.corte.scale.setScalar(1);
+    P.deshielo.visible = false; P.deshielo.material.map = P.texSinHielo; P.nubes.visible = true; P.mar.material.opacity = .96; P.nubes.scale.setScalar(1); P.aire.forEach((a) => { a.visible = false; });
     if (variante === 'planeta_gira') {
       // Gira tranquilo, como debe ser.
       ang = local * .9; dist = 5.8;
@@ -206,6 +249,34 @@
         P.puf.visible = true; P.puf.position.copy(P.luna.position);
         P.puf.children.forEach((b) => { b.position.copy(b.userData.dir).multiplyScalar(.1 + ease(d / .6) * .5); b.scale.setScalar(Math.max(.01, 1.2 - d)); });
       }
+    } else if (variante === 'planeta_deshielo') {
+      // El polo norte y Groenlandia miran a la cámara; el blanco se funde y queda roca.
+      ang = .75 + local * .12; dist = 5.8; P.tierra.rotation.set(.75, 0, 0);
+      P.deshielo.visible = true; P.deshielo.material.opacity = ease((local - 1.5) / 1.3);
+    } else if (variante === 'planeta_ecuador') {
+      // El agua del deshielo se reparte y engorda el ecuador; los polos quedan más ligeros.
+      const f = ease((local - .2) / 2);
+      ang = 1.1 + local * .5; dist = 6; P.mar.visible = true; P.mar.material.opacity = .6; P.tierra.rotation.set(0, 0, .12);
+      P.suelo.material.map = P.texSinHielo; P.mar.scale.set(.985 + .2 * f, .985 - .2 * f, .985 + .2 * f);
+      P.nubes.visible = false;
+    } else if (variante === 'planeta_florida') {
+      // Primer plano de Norteamérica: el mar se traga Florida.
+      ang = 1.72; dist = 4.1; P.tierra.rotation.set(.3, 0, 0); P.nubes.visible = false;
+      P.deshielo.visible = true; P.deshielo.material.map = P.texSinFlorida; P.deshielo.material.opacity = ease((local - .75) / .7);
+    } else if (variante === 'planeta_nucleo' || variante === 'planeta_expande') {
+      // Corte: el núcleo late a presión; al soltarlo, todo el planeta se hincha a tirones.
+      const suelta = variante === 'planeta_expande', f = suelta ? ease(local / 1.6) : 0;
+      dist = suelta ? 7.4 : 5.6;
+      P.tierra.visible = false; P.corte.visible = true;
+      P.corte.scale.setScalar(1 + .2 * f + (suelta ? Math.abs(Math.sin(local * 9)) * .02 : 0));
+      P.corte.rotation.y = .25 + Math.sin(local * .8) * .12;
+      P.nucleo.scale.setScalar(suelta ? 1 + .45 * f + Math.sin(local * 22) * .04 : 1 - .14 * Math.abs(Math.sin(local * 4)));
+      sacudida = suelta ? Math.sin(local * 60) * .02 : 0;
+    } else if (variante === 'planeta_aire') {
+      // Sin gravedad el aire se escapa: nubes que se alejan y ondas de atmósfera.
+      ang = 1.2 + local * .4; dist = 6.4;
+      P.nubes.scale.setScalar(1 + .5 * easeIn(local / 3));
+      P.aire.forEach((a, k) => { const f = (local * .45 + k / 3) % 1; a.visible = true; a.scale.setScalar(1.03 + f * .75); a.material.opacity = .3 * (1 - f); });
     } else if (variante === 'planeta_tambalea') {
       // Sin la Luna el eje se tambalea de un lado a otro.
       ang = local * .8; dist = 5.8;
@@ -215,11 +286,12 @@
       ang = 6 * (1 - Math.exp(-local * .6)); dist = 7.2; alturaCam = 1;
       P.luna.visible = true; const a = 1.9 + local * .4; P.luna.position.set(Math.cos(a) * 2.3, .75, Math.sin(a) * 2.3);
     }
+    P.deshielo.rotation.y = ang - Math.PI / 2; P.corte.position.set(sacudida, sacudida * .6, 0);
     giro.rotation.y = ang - Math.PI / 2 + (P.mira || 0); P.mar.rotation.y = ang; P.nubes.rotation.y = ang * 1.05;
     P.tierra.position.set(sacudida, sacudida * .6, 0);
     const orb = .25 + local * .05;
     P.camara.position.set(Math.sin(orb) * dist, alturaCam, Math.cos(orb) * dist);
-    P.camara.lookAt(0, .5, 0);  // planeta un poco abajo: arriba quedan los subtítulos
+    P.camara.lookAt(0, .92, 0);  // planeta abajo: arriba quedan los subtítulos sin tapar al personaje
     P.estrellas.rotation.y = t * .01;
     return P;
   }
@@ -327,6 +399,8 @@
     for (const lado of [-1, 1]) {
       const acera = conContorno(new T.Mesh(new T.BoxGeometry(.9, .1, 80), toon(0x9ea3ad)), 1.01); acera.position.set(lado * 1.65, .05, -20); S.escena.add(acera);
     }
+    // Auto rojo en primer plano que flota o se estrella (superficie_flota, superficie_cae).
+    S.autoCerca = auto(0); S.autoCerca.scale.setScalar(.85); S.autoCerca.visible = false; S.escena.add(S.autoCerca);
     // Fondo en capas: montañas lejanas, colinas y una ciudad al fondo.
     S.fondo = new T.Group();
     for (let k = 0; k < 9; k++) {
@@ -372,6 +446,33 @@
     const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     S.polvo = new T.Points(pg, new T.PointsMaterial({ color: 0xc9a77a, size: .16, transparent: true, opacity: 0 }));
     S.escena.add(S.polvo);
+    // Grietas en la calle (superficie_tiembla): zigzags negros con borde de lava que se abren.
+    S.grietas = new T.Group();
+    for (let g = 0; g < 5; g++) {
+      const zigzag = (ancho, y, col) => {
+        const pts = [], z0 = 3.6 - g * 2.3, n = 12, inc = (rnd(g * 4) - .5) * 1.6;
+        const eje = (k) => [-2.6 + k / n * 5.2, z0 + inc * (k / n - .5) + (k % 2 ? .22 : -.22) * (.5 + rnd(g * 9 + k))];
+        for (let k = 0; k < n; k++) {
+          const [x1, z1] = eje(k), [x2, z2] = eje(k + 1), a1 = ancho * Math.sin(Math.PI * k / n), a2 = ancho * Math.sin(Math.PI * (k + 1) / n);
+          pts.push(x1, y, z1 - a1, x1, y, z1 + a1, x2, y, z2 + a2, x1, y, z1 - a1, x2, y, z2 + a2, x2, y, z2 - a2);
+        }
+        const geo2 = new T.BufferGeometry(); geo2.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+        return new T.Mesh(geo2, new T.MeshBasicMaterial({ color: col, side: T.DoubleSide }));
+      };
+      const gr = new T.Group(); gr.add(zigzag(.27, .125, 0xff6a1f), zigzag(.17, .135, 0x120a10)); S.grietas.add(gr);
+    }
+    S.grietas.visible = false; S.escena.add(S.grietas);
+    // Torre de 20 pisos con regla de altura (superficie_torre).
+    S.torre = new T.Group();
+    const pisos = conContorno(new T.Mesh(new T.BoxGeometry(3, 12, 2.4), toon(0xffffff, { map: ventanas(5, 20, '#e8d7c3') })), 1.03);
+    pisos.position.y = 6; S.torre.add(pisos);
+    const azotea = conContorno(new T.Mesh(new T.BoxGeometry(3.3, .35, 2.7), toon(0xd9473f)), 1.04); azotea.position.y = 12.1; S.torre.add(azotea);
+    S.torre.position.set(-1.1, 0, -9.5); S.torre.visible = false; S.escena.add(S.torre);
+    // Agua que sube: la usan la torre (al fondo) y la calle inundada.
+    const wg = new T.PlaneGeometry(80, 80, 70, 70); wg.rotateX(-Math.PI / 2); wg.translate(0, 0, -30);
+    S.agua = new T.Mesh(wg, toon(0x2f9fe0, { transparent: true, opacity: .88, flatShading: true })); S.agua.visible = false; S.escena.add(S.agua);
+    S.columna = conContorno(new T.Mesh(new T.BoxGeometry(1.7, 1, 1.7), toon(0x2fa8ea, { transparent: true, opacity: .92 })), 1.03);
+    S.columna.position.set(1.9, 0, -9); S.columna.visible = false; S.escena.add(S.columna);
     S.hemi = new T.HemisphereLight(0xffffff, 0x88aa66, .7); S.escena.add(S.hemi);
     S.sol = new T.DirectionalLight(0xffffff, .9); S.sol.position.set(-4, 8, 6); S.escena.add(S.sol);
     S.camino = camino;
@@ -510,7 +611,7 @@
     if (!B.escena) crearPlaya();
     // La marea sube y baja el nivel del agua; sin Luna, casi no se mueve.
     const amp = variante === 'playa_quieta' ? .2 + .8 * Math.exp(-local * .8) : 1;
-    const nivel = Math.sin(t * 1.1) * .13 * amp;
+    const nivel = Math.sin(t * 1.1) * .13 * amp + (variante === 'playa_sube' ? 1.15 * ease(local / 2.4) : 0);
     const orilla = ORILLA0 + nivel / PENDIENTE;
     B.mar.position.y = nivel;
     const mv = B.mar.geometry.attributes.position, base = B.marBase;
@@ -544,6 +645,8 @@
     let empuje = 0;  // 0 = quieto, 1 = todo sale volando hacia la derecha
     if (variante === 'superficie_vuela') empuje = 1;
     const vacio = variante === 'superficie_vacia';
+    const flota = variante === 'superficie_flota', cae = variante === 'superficie_cae', sismo = variante === 'superficie_tiembla';
+    const torre = variante === 'superficie_torre', agua = variante === 'superficie_inundada';
     // Paleta: día normal, calor sin fin, hielo, noche sin Luna.
     const modo = variante === 'superficie_calor' ? 'calor' : variante === 'superficie_hielo' ? 'hielo' : variante === 'superficie_noche' ? 'noche' : 'dia';
     S.escena.background = S.cielos[modo];
@@ -574,11 +677,47 @@
         o.position.x += u.vel * tt * tt * .45 + tt * 2;
         o.position.y += Math.sin(Math.min(tt * 2.2, Math.PI)) * 1.4 + tt * .8;
         o.rotation.z = -tt * (3 + i % 3); o.rotation.x = tt * (i % 2 ? 2 : -1.5);
+      } else if (flota) {
+        // Sin peso: cada cosa se despega a su ritmo y gira despacio.
+        const tt = Math.max(0, local + .5 - u.retraso * .8), alto = .35 * tt * (.7 + rnd(i * 5));
+        o.position.y += alto + Math.sin(t * 1.5 + i) * .05;
+        o.rotation.z = Math.sin(i * 2.3) * .14 * tt; o.rotation.x = Math.cos(i * 1.7) * .1 * tt;
+      } else if (cae) {
+        // Cuelga un instante, se desploma y rebota.
+        const y0 = 2 + rnd(i * 5) * 1.5, tc = local - .15 - u.retraso * .6, tg = Math.sqrt(y0 / 7);
+        const y = tc < 0 ? y0 : tc < tg ? y0 - 7 * tc * tc : Math.abs(Math.sin((tc - tg) * 9)) * .5 * Math.exp(-(tc - tg) * 4);
+        o.position.y += y; o.rotation.z = Math.sin(i * 2.3) * (tc < tg ? .4 : .16);
+      } else if (sismo) {
+        o.position.x += Math.sin(t * 38 + i * 2) * .05; o.position.y += Math.abs(Math.sin(t * 24 + i)) * .1;
+        o.rotation.z = Math.sin(t * 15 + i) * .07;
+      } else if (agua) {
+        const flotan = o.children.length === 7;  // los autos flotan; casas y árboles no
+        o.rotation.z = flotan ? Math.sin(t * 2 + i) * .12 : 0; if (flotan) o.position.y += Math.max(0, .25 + .95 * ease(local / 2.2) - .3);
       } else if (!vacio) {
         o.rotation.z = Math.sin(t * 1.3 + i) * .015;  // brisa
       }
     });
+    S.autoCerca.visible = flota || cae;
+    if (flota) {
+      S.autoCerca.position.set(-1.05, .35 + .3 * local, 1.6); S.autoCerca.rotation.set(.25 * Math.sin(local * .8), .7 + local * .25, .2 + .12 * local);
+    } else if (cae) {
+      const q = Math.min(local / .7, 1), bote = local > .7 ? Math.abs(Math.sin((local - .7) * 9)) * .35 * Math.exp(-(local - .7) * 4) : 0;
+      S.autoCerca.position.set(-1.05, 2.4 * (1 - q * q) + bote, 1.6); S.autoCerca.rotation.set(0, 1.1, .5 * (1 - q) + .1 * q);
+    }
     S.poste.visible = vacio;
+    S.grietas.visible = sismo;
+    if (sismo) S.grietas.children.forEach((g, k) => { const f = Math.max(.001, ease((local - k * .12) / .5)); g.scale.set(f, 1, 1); });
+    S.torre.visible = S.columna.visible = torre;
+    if (torre) {
+      S.cosas.forEach((o) => { if (o.position.z < -3 && Math.abs(o.position.x) < 2.5) o.visible = false; });
+      const h = Math.max(.05, 12.2 * ease(local / 1.5)); S.columna.scale.y = h; S.columna.position.y = h / 2;
+    }
+    S.agua.visible = agua;
+    if (agua) {
+      const w = S.agua.geometry.attributes.position;
+      for (let i = 0; i < w.count; i++) w.setY(i, Math.sin(w.getX(i) * .9 + t * 2.4) * .05 + Math.sin(w.getZ(i) * .8 + t * 3) * .06);
+      w.needsUpdate = true; S.agua.position.y = .25 + .95 * ease(local / 2.2);
+    }
     if (vacio) {
       // El poste aguanta un instante y sale arrancado de cuajo (cuando el sello dice NO).
       const tiron = Math.max(0, local - (S.arranque || 99));
@@ -587,23 +726,28 @@
     }
     // Polvo que corre de izquierda a derecha.
     const pol = S.polvo.geometry.attributes.position;
-    S.polvo.material.opacity = empuje || vacio ? .85 : 0;
+    S.polvo.material.opacity = empuje || vacio ? .85 : (sismo || cae && local > .7) ? .5 : 0;
     for (let i = 0; i < pol.count; i++) {
       const x0 = (rnd(i) - .5) * 30;
       pol.setX(i, ((x0 + 15 + t * (8 + 6 * rnd(i * 3))) % 30) - 15);
     }
     pol.needsUpdate = true;
     // Cámara a la altura de una persona, avanzando despacio; tiembla cuando todo vuela.
-    const temblor = empuje ? Math.sin(t * 47) * .05 : vacio ? Math.sin(t * 31) * .025 : 0;
+    const golpeSuelo = cae && local > .65 ? Math.exp(-(local - .65) * 2.5) : 0;
+    const temblor = sismo || golpeSuelo ? Math.sin(t * 53) * .06 * (sismo ? 1 : golpeSuelo * 1.6) : empuje ? Math.sin(t * 47) * .05 : vacio ? Math.sin(t * 31) * .025 : 0;
     S.camara.position.set(temblor, 1.35 + temblor, 7.2 - local * .25);
-    S.camara.lookAt(0, 1.25, -4);
+    if (torre) { S.camara.position.y = 2.2; S.camara.lookAt(0, 4.3, -9); }
+    else if (agua) { S.camara.position.y = 2.3; S.camara.lookAt(0, 1.6, -4); }
+    else S.camara.lookAt(0, 1.25, -4);
     return S;
   }
 
   // ---------------------------------------------------------------- API
   window.MUNDO3D = {
     escenarios: ['planeta_para', 'planeta_oceanos', 'planeta_dia', 'planeta_gira', 'planeta_luna', 'planeta_tambalea', 'planeta_frena',
-      'superficie', 'superficie_vuela', 'superficie_vacia', 'superficie_calor', 'superficie_hielo', 'superficie_noche', 'playa', 'playa_quieta'],
+      'superficie', 'superficie_vuela', 'superficie_vacia', 'superficie_calor', 'superficie_hielo', 'superficie_noche', 'playa', 'playa_quieta',
+      'planeta_deshielo', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'planeta_ecuador', 'planeta_florida',
+      'superficie_flota', 'superficie_cae', 'superficie_tiembla', 'superficie_torre', 'superficie_inundada', 'playa_sube'],
     // Dibuja el escenario en el contexto 2D (ocupa todo el cuadro).
     dibujar(ctx, lugar, t, local, W, H, opciones = {}) {
       if (!renderer || ancho !== W || alto !== H) {
@@ -622,8 +766,8 @@
       // Dónde queda la cima del planeta en pantalla: ahí se para el personaje.
       if (lugar.startsWith('planeta')) {
         // Cima vista desde la cámara (no la del eje inclinado): centro + "arriba" de la cámara.
-        const c3 = new T.Vector3().setFromMatrixPosition(P.tierra.matrixWorld);
-        const arriba = new T.Vector3(0, 1, 0).applyQuaternion(P.camara.quaternion).multiplyScalar(1.06);
+        const c3 = new T.Vector3().setFromMatrixPosition(P.tierra.matrixWorld), radio = P.corte.visible ? P.corte.scale.x : 1;
+        const arriba = new T.Vector3(0, 1, 0).applyQuaternion(P.camara.quaternion).multiplyScalar(1.06 * radio);
         const tope = c3.clone().add(arriba).project(P.camara);
         const centro = c3.clone().project(P.camara);
         this.ancla = { x: (tope.x + 1) / 2 * W, y: (1 - tope.y) / 2 * H, cx: (centro.x + 1) / 2 * W, cy: (1 - centro.y) / 2 * H };

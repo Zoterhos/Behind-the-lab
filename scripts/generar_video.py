@@ -49,18 +49,24 @@ LUGARES = ["laboratorio", "estacion", "marte", "agujero", "sistema", "oceano", "
 # Escenarios 3D hechos por código (scripts/mundo3d.js), con los personajes 2D encima.
 LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "planeta_gira", "planeta_luna", "planeta_tambalea",
               "planeta_frena", "superficie", "superficie_vuela", "superficie_vacia", "superficie_calor",
-              "superficie_hielo", "superficie_noche", "playa", "playa_quieta"]
+              "superficie_hielo", "superficie_noche", "playa", "playa_quieta",
+              "planeta_deshielo", "planeta_nucleo", "planeta_expande", "planeta_aire", "planeta_ecuador",
+              "planeta_florida", "superficie_flota",
+              "superficie_cae", "superficie_tiembla", "superficie_torre", "superficie_inundada", "playa_sube"]
 LUGARES += LUGARES_3D
 SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo", .25),
                 "planeta_oceanos": ("ola", .3), "planeta_luna": ("pop", .45), "playa": ("ola", .2),
-                "playa_quieta": ("ola", .2)}
+                "playa_quieta": ("ola", .2), "playa_sube": ("ola", .2), "superficie_inundada": ("ola", .2),
+                "superficie_cae": ("estruendo", .65), "superficie_tiembla": ("estruendo", .1),
+                "planeta_expande": ("estruendo", .2), "planeta_nucleo": ("presion", .2)}
 # Escenario propio de cada personaje, para sus primeros planos.
 CASA = {"0": "laboratorio", "1": "estacion", "2": "marte", "3": "observatorio",
         "4": "agujero", "5": "oceano", "6": "celula"}
 # Lo que hace un personaje en la escena. Sin indicarlo, se elige según la emoción.
 ACCIONES = {"camina": "camina", "salta": "salta", "celebra": "salta", "tira": "tira",
             "llora": "llora", "suda": "suda", "abatido": "abatido", "tiembla": "tiembla",
-            "vuela": "vuela", "agarra": "agarra"}
+            "vuela": "vuela", "agarra": "agarra", "flota": "flota", "cae": "cae",
+            "nada": "nada", "patina": "patina"}
 AUTO = {"win": ["salta", "tira", "camina"], "crash": ["tiembla", "llora", "suda", "abatido"],
         "neutral": ["camina", None]}
 OBJETOS = ["movil", "tarjeta", "billetes"]

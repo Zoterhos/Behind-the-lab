@@ -31,7 +31,7 @@
   const dibujo2D = window.drawCharacter;
   window.drawCharacter = (ch, cx, cy, s, spot) => {
     if (window.PERS3D && PERS3D.tiene(ch)) {
-      return PERS3D.dibujar(ctx, ch, cx, cy, s, { mood: currentMood, t: time, pose: window.__pose3d, camina: window.__camina3d });
+      return PERS3D.dibujar(ctx, ch, cx, cy, s, { mood: currentMood, t: time, pose: window.__pose3d, camina: window.__camina3d, giro: window.__giro3d });
     }
     return dibujo2D(ch, cx, cy, s, spot);
   };
@@ -448,6 +448,28 @@
       window.__pose3d = 'agarra'; drawCharacter(ch, 0, 320 * s, s, true); window.__pose3d = null; ctx.restore();
       return;
     }
+    if (nombre === 'flota' || nombre === 'cae') {
+      // Sin gravedad: sube despacio dando vueltas suaves. "cae": cuelga arriba y se estampa contra el suelo.
+      const alto = nombre === 'flota' ? 110 + 150 * ease(local / 3) + Math.sin(t * 2) * 14 : local < .7 ? 420 * (1 - Math.pow(local / .7, 2)) : 0;
+      const giro = nombre === 'flota' ? Math.sin(t * .9) * .22 : local < .7 ? .5 * (1 - local / .7) : 0;
+      const plasta = nombre === 'cae' && local >= .7 ? 1 - .28 * Math.exp(-(local - .7) * 5) * Math.cos((local - .7) * 18) : 1;
+      ctx.save(); ctx.translate(px, py - alto - 200 * s); ctx.rotate(giro); ctx.translate(0, 200 * s); ctx.scale(2 - plasta, plasta);
+      window.__pose3d = nombre === 'flota' || local < .7 ? 'vuela' : null; drawCharacter(ch, 0, 0, s, true); window.__pose3d = null; ctx.restore();
+      return;
+    }
+    if (nombre === 'nada') {
+      // Con el agua a la cintura: sube y baja con las olas, que tapan las piernas.
+      const sube = ease(local / 2.2), base = py - 60 * s * sube + Math.sin(t * 2.4) * 14;
+      ctx.save(); ctx.translate(px, base); ctx.rotate(Math.sin(t * 1.7) * .05); drawCharacter(ch, 0, 0, s, true); ctx.restore();
+      const nivel = base - (30 + 155 * sube) * s;
+      for (const [d, col] of [[0, 'rgba(47,159,224,.82)'], [70, 'rgba(24,110,190,.75)']]) {
+        ctx.beginPath(); ctx.moveTo(-W, H * 2);
+        for (let x = -W; x <= W * 2; x += 30) ctx.lineTo(x, nivel + d + Math.sin(x * .011 + t * 3 + d) * 16 + Math.sin(x * .023 - t * 2) * 8);
+        ctx.lineTo(W * 2, H * 2); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+        if (!d) { ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke(); }
+      }
+      return;
+    }
     const dur = plano.fin - plano.inicio;
     let sy = 1, rot = 0;
     if (nombre === 'camina') { px += (local / dur - .5) * 260 * (plano.dir || 1); py -= Math.abs(Math.sin(t * 9 + i)) * 16 * s; }
@@ -455,7 +477,10 @@
     if (nombre === 'tiembla') px += Math.sin(t * 70 + i) * 6 * s;
     if (nombre === 'abatido') { sy = .86; rot = -.06; }
     ctx.save(); ctx.translate(px, py); ctx.rotate(rot); ctx.scale(1, sy);
-    window.__camina3d = nombre === 'camina' || window.__entrando; drawCharacter(ch, 0, 0, s, true); window.__camina3d = false;
+    window.__camina3d = nombre === 'camina' || window.__entrando;
+    // Patinadora: gira sobre sí misma con los brazos abiertos, cada vez más despacio.
+    if (nombre === 'patina') { window.__pose3d = 'patina'; window.__giro3d = 16 * (1 - Math.exp(-local * .75)); }
+    drawCharacter(ch, 0, 0, s, true); window.__camina3d = false; window.__pose3d = null; window.__giro3d = 0;
     ctx.restore();
     const cabeza = py - 392 * s * sy + 12 * s;
     if (nombre === 'tira') {
@@ -889,16 +914,20 @@
     if (!(window.MUNDO3D && MUNDO3D.escenarios.includes(plano.lugar))) return null;
     const dur = plano.fin - plano.inicio, k = TL.planos.indexOf(plano);
     const fino = (x) => Math.min(Math.max(x, 0), 1), suave = (x) => { x = fino(x); return x * x * (3 - 2 * x); };
+    // Escenarios que se cuentan en plano abierto: acercamiento lento, sin salto a la cara.
+    if (['planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre'].includes(plano.lugar)) {
+      return { z: 1 + .1 * suave(local / dur), fx: W / 2, fy: H * .55, cx: W / 2, cy: H * .55, p: 0 };
+    }
     if (plano.lugar.startsWith('planeta')) {
       const an = MUNDO3D.ancla; if (!an) return null;
       // Empuje lento hacia ella; en planos alternos, a mitad de escena, acercamiento hasta la cara.
       if (dur < 1.5 || k % 2 === 0) return { z: 1 + .45 * suave(local / dur), fx: an.x, fy: an.y - 100, cx: W / 2, cy: H * .5, p: suave(local / dur) };
       const ini = Math.min(dur * .35, 1), p = suave((local - ini) / .3);
-      return { z: 1.15 + 1.75 * p + .03 * local, fx: an.x, fy: an.y - 100 - 120 * p, cx: W / 2, cy: H * .5 + (H * .58 - H * .5) * p, p: Math.max(p, .5) };
+      return { z: 1.15 + 1.05 * p + .03 * local, fx: an.x, fy: an.y - 100 - 120 * p, cx: W / 2, cy: H * .5 + (H * .58 - H * .5) * p, p: Math.max(p, .5) };
     }
     const acc = (plano.personajes[0] || {}).accion;
     const fx = W / 2, cara = H * .965 - 700, torso = H * .965 - 520;
-    if (acc === 'vuela' || acc === 'agarra' || dur < 1.5) return { z: 1 + .06 * local, fx, fy: H * .55, cx: fx, cy: H * .55, p: 0 };
+    if (['vuela', 'agarra', 'flota', 'cae', 'nada'].includes(acc) || dur < 1.5) return { z: 1 + .06 * local, fx, fy: H * .55, cx: fx, cy: H * .55, p: 0 };
     const inicio = Math.min(dur * .38, 1.1), p = suave((local - inicio) / .26);
     const fy = k % 2 ? torso : cara, zmax = k % 2 ? 1.45 : 1.85;
     return { z: 1 + (zmax - 1) * p + .03 * local, fx, fy, cx: fx, cy: fy + (H * .6 - fy) * p, p };
