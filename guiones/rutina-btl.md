@@ -50,3 +50,8 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 - What If the Moon Disappeared Tonight? (video-04)
 - What If Gravity Turned Off for 5 Seconds? (video-05)
 - What If All the Ice on Earth Melted? (video-06)
+
+## Notas de las corridas
+- 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
+- 23-dic: la miniatura automática saca personajes que no están en el video; se reemplazó por un fotograma del propio video
+  con el título encima (salida/video-NN/thumbnail-9x16.jpg). Hacerlo así también en los siguientes.
