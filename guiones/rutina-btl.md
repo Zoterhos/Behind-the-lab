@@ -60,3 +60,6 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
 - 23-dic: la miniatura automática saca personajes que no están en el video; se reemplazó por un fotograma del propio video
   con el título encima (salida/video-NN/thumbnail-9x16.jpg). Hacerlo así también en los siguientes.
+- 24-dic: "Generar" tarda ~13 min por video (26 min los dos): es normal, no cancelar. Subir a main una sola vez con los 2 videos.
+- 24-dic: antes de empujar conviene sacar una imagen fija por escena en local (Playwright de Python + /usr/bin/google-chrome,
+  montaje con generar_video.construir_montaje) y corregir ahí tamaños y objetos que tapen la cara o los subtítulos.
