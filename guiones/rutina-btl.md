@@ -23,6 +23,9 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
   superficie, superficie_vuela, superficie_vacia, superficie_calor, superficie_hielo, superficie_noche, playa, playa_quieta.
   Nuevos (23-dic): planeta_deshielo, planeta_nucleo, planeta_expande, planeta_aire, planeta_ecuador, planeta_florida,
   superficie_flota, superficie_cae, superficie_tiembla, superficie_torre, superficie_inundada, playa_sube.
+  Nuevos (24-dic): planeta_asteroide, planeta_impacto, planeta_crater, planeta_ceniza, planeta_rompe (se parte y forma un anillo),
+  planeta_anillos, planeta_anillos_sombra, superficie_meteoro (segundo sol), superficie_everest (tamaños), superficie_fuego,
+  superficie_bolidos, superficie_ceniza, superficie_anillos, superficie_anillos_noche, superficie_linea, superficie_dino, playa_tsunami.
   Variar lugares; si un tema necesita otro escenario, crearlo en scripts/mundo3d.js y revisarlo en una imagen fija antes.
 - Moods: euforia / normal / panico, con acción explícita en el pánico (tiembla, suda, vuela, agarra, salta) para evitar la nube "abatido".
   Acciones nuevas: flota (sin gravedad), cae (se estampa, con superficie_cae), nada (agua a la cintura), patina (gira).
@@ -50,6 +53,8 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 - What If the Moon Disappeared Tonight? (video-04)
 - What If Gravity Turned Off for 5 Seconds? (video-05)
 - What If All the Ice on Earth Melted? (video-06)
+- What If the Dinosaur Asteroid Hit Today? (video-07)
+- What If Earth Had Rings Like Saturn? (video-08)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.

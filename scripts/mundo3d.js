@@ -11,6 +11,10 @@
 // planeta_deshielo (se derrite el hielo), planeta_nucleo (corte con el núcleo), planeta_expande
 // (el planeta se hincha), planeta_aire (la atmósfera se escapa), planeta_ecuador (el agua se va al
 // ecuador), planeta_florida (Florida desaparece bajo el mar).
+// Asteroide: planeta_asteroide (se acerca), planeta_impacto, planeta_crater, planeta_ceniza (hollín),
+// superficie_meteoro (segundo sol), superficie_everest (tamaños), superficie_fuego, superficie_ceniza,
+// superficie_dino, playa_tsunami. Anillos: planeta_anillos, planeta_anillos_sombra, planeta_rompe,
+// superficie_anillos, superficie_anillos_noche, superficie_linea (ecuador), superficie_bolidos.
 (() => {
   if (!window.THREE) return;
   const T = THREE;
@@ -47,6 +51,47 @@
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
     return tx;
   }
+
+  // Roca espacial de caricatura: icosaedro abollado (misma abolladura para vértices que coinciden).
+  function roca(radio, semilla, color = 0x8a7466, grosor = 1.05) {
+    const g = new T.IcosahedronGeometry(radio, 2), v = g.attributes.position;
+    for (let i = 0; i < v.count; i++) {
+      const x = v.getX(i), y = v.getY(i), z = v.getZ(i);
+      const f = .82 + .3 * rnd(Math.round(x / radio * 50) * 1.7 + Math.round(y / radio * 50) * 3.1 + Math.round(z / radio * 50) * 5.3 + semilla);
+      v.setXYZ(i, x * f, y * f, z * f);
+    }
+    g.computeVertexNormals();
+    return conContorno(new T.Mesh(g, toon(color, { flatShading: true })), grosor);
+  }
+  // Bola de fuego: roca con estela de llamas que apunta hacia +Y (se orienta con apuntar()).
+  function bolaDeFuego(radio, semilla) {
+    const g = new T.Group();
+    [[1.35, 7, 0xff5a1f, .55], [1.05, 5, 0xffa51f, .8], [.7, 3.2, 0xfff0a0, .95]].forEach(([r, h, col, op], k) => {
+      const m = new T.Mesh(new T.ConeGeometry(radio * r, radio * h, 14, 1, true), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false, fog: false }));
+      m.position.y = radio * h / 2; m.renderOrder = 3 + k; g.add(m);
+    });
+    const r = roca(radio, semilla, 0x6e4a3c); r.material.emissive = new T.Color(0x7a2408); g.add(r); g.userData.roca = r;
+    return g;
+  }
+  const ARRIBA = new T.Vector3(0, 1, 0);
+  const apuntar = (g, dx, dy, dz) => g.quaternion.setFromUnitVectors(ARRIBA, new T.Vector3(-dx, -dy, -dz).normalize());
+  // Banda de anillos como los de Saturno: textura radial con franjas y huecos.
+  function geoAnillo(r1, r2, ini = 0, largo = Math.PI * 2) {
+    const g = new T.RingGeometry(r1, r2, 160, 1, ini, largo), v = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < v.count; i++) uv.setXY(i, (Math.hypot(v.getX(i), v.getY(i)) - r1) / (r2 - r1), .5);
+    return g;
+  }
+  const texAnillo = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 4; const g = c.getContext('2d');
+    const col = ['#cdb48c', '#f2e2bd', '#e3cb9d', '#fff3d6', '#d8bd8e', '#f7e7c4', '#bfa57e', '#ecd9b0'];
+    for (let x = 0; x < 256; x++) {
+      const hueco = (x > 168 && x < 182) || (x > 70 && x < 75);
+      g.globalAlpha = hueco ? .08 : x < 5 || x > 250 ? 1 : .8 + .2 * rnd(Math.floor(x / 9)); g.fillStyle = x < 5 || x > 250 ? '#3a2c22' : col[Math.floor(x / 11 + rnd(Math.floor(x / 17)) * 3) % 8];
+      g.fillRect(x, 0, 1, 4);
+    }
+    const tx = new T.CanvasTexture(c); return tx;
+  })();
+  const matAnillo = (op = 1) => new T.MeshBasicMaterial({ map: texAnillo, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false, fog: false });
 
   // ---------------------------------------------------------------- planeta
   const P = {};
@@ -204,6 +249,28 @@
     }
     P.puf.visible = false; P.escena.add(P.puf);
 
+    // Anillos, sombra de los anillos, asteroide, impacto, trozos y ceniza (videos 07 y 08).
+    P.anillo = new T.Mesh(geoAnillo(1.32, 1.98), matAnillo()); P.anillo.rotation.x = -Math.PI / 2; P.tierra.add(P.anillo);
+    P.sombra = new T.Mesh(new T.SphereGeometry(1.012, 64, 16, 0, Math.PI * 2, .62, .5), new T.MeshBasicMaterial({ color: 0x050a1c, transparent: true, opacity: .72, depthWrite: false })); P.tierra.add(P.sombra);
+    P.asteroide = bolaDeFuego(.2, 3); P.escena.add(P.asteroide);
+    P.rocaFria = roca(.3, 8); P.escena.add(P.rocaFria);
+    P.trozos = new T.Group(); for (let i = 0; i < 70; i++) P.trozos.add(roca(.025 + .05 * rnd(i), i, i % 2 ? 0x9a8474 : 0xbfa78c, 1.12)); P.tierra.add(P.trozos);
+    P.golpe = new T.Group(); P.escena.add(P.golpe);
+    P.crater = [[.36, 0x3a1a12], [.3, 0xd9381f], [.21, 0xff8a1f], [.12, 0xfff0a0]].map(([r, col], k) => {
+      const m = new T.Mesh(new T.SphereGeometry(1.012 + k * .004, 32, 8, 0, Math.PI * 2, 0, r), new T.MeshBasicMaterial({ color: col })); P.golpe.add(m); return m;
+    });
+    P.ondas = [0, 1, 2].map(() => { const m = new T.Mesh(new T.TorusGeometry(1, .022, 8, 80), new T.MeshBasicMaterial({ color: 0xffd9a0, transparent: true })); m.rotation.x = Math.PI / 2; P.golpe.add(m); return m; });
+    P.chorro = new T.Group(); for (let i = 0; i < 40; i++) { const m = new T.Mesh(new T.IcosahedronGeometry(.03 + .05 * rnd(i), 0), new T.MeshBasicMaterial({ color: [0xff5a1f, 0xffa51f, 0x4a2a20][i % 3] })); P.chorro.add(m); } P.golpe.add(P.chorro);
+    P.golpe.quaternion.setFromUnitVectors(ARRIBA, new T.Vector3(.62, .3, .95).normalize());
+    P.ceniza = new T.Group();
+    for (let i = 0; i < 150; i++) {
+      const y = 1 - (i + .5) / 150 * 2, a = i * 2.39996, q = Math.sqrt(1 - y * y);
+      const b = new T.Mesh(new T.IcosahedronGeometry(.17 + .07 * rnd(i), 1), toon([0x5a4a44, 0x6e5c52, 0x453a3a][i % 3], { flatShading: true }));
+      b.position.set(Math.cos(a) * q, y, Math.sin(a) * q); b.userData.d = b.position.angleTo(new T.Vector3(.62, .3, .95)); P.ceniza.add(b);
+    }
+    P.escena.add(P.ceniza);
+    P.extras = [P.anillo, P.sombra, P.asteroide, P.rocaFria, P.trozos, P.golpe, P.ceniza];
+
     P.sol = new T.DirectionalLight(0xffffff, 1.25); P.sol.position.set(3, 1.5, 4);
     P.escena.add(P.sol);
     P.amb = new T.AmbientLight(0x6688aa, .55); P.escena.add(P.amb);
@@ -233,6 +300,7 @@
       P.sol.color.set(0xffb070); P.sol.intensity = 2.1; P.sol.position.set(6, .5, .5);
       P.amb.color.set(0x2a4a9a); P.amb.intensity = .25;
     }
+    P.extras.forEach((o) => { o.visible = false; }); P.anillo.material.opacity = 1;
     P.luna.visible = false; P.puf.visible = false; P.tierra.rotation.set(0, 0, .41);
     P.tierra.visible = true; P.tierra.scale.setScalar(1); P.corte.visible = false; P.corte.scale.setScalar(1);
     P.deshielo.visible = false; P.deshielo.material.map = P.texSinHielo; P.nubes.visible = true; P.mar.material.opacity = .96; P.nubes.scale.setScalar(1); P.aire.forEach((a) => { a.visible = false; });
@@ -277,6 +345,38 @@
       ang = 1.2 + local * .4; dist = 6.4;
       P.nubes.scale.setScalar(1 + .5 * easeIn(local / 3));
       P.aire.forEach((a, k) => { const f = (local * .45 + k / 3) % 1; a.visible = true; a.scale.setScalar(1.03 + f * .75); a.material.opacity = .3 * (1 - f); });
+    } else if (variante === 'planeta_anillos' || variante === 'planeta_anillos_sombra') {
+      // La Tierra con anillos; en la variante "sombra" una franja oscura cae sobre el lado de invierno.
+      ang = 1.2 + local * .5; dist = 9.4 - .5 * ease(local / 3); P.tierra.rotation.set(.32, 0, .3); P.anillo.visible = true;
+      if (variante === 'planeta_anillos_sombra') { P.sombra.visible = true; P.sombra.material.opacity = .74 * ease((local - .3) / .8); }
+    } else if (variante === 'planeta_asteroide') {
+      // Se acerca a toda velocidad por la derecha.
+      ang = 1.2 + local * .3; dist = 7.6; const f = Math.min(local / 3, 1);
+      P.asteroide.visible = true; P.asteroide.scale.setScalar(1.1 + f * .5);
+      P.asteroide.position.set(1.75 - f * .6, 2.35 - f * 1.1, 1.3); apuntar(P.asteroide, -.8, -1, .1); P.asteroide.userData.roca.rotation.y = local * 4;
+    } else if (variante === 'planeta_impacto' || variante === 'planeta_crater') {
+      // Choca, sale el chorro de roca fundida y la onda recorre el planeta; "crater" enseña la herida.
+      const g = variante === 'planeta_impacto' ? local - .35 : local + 2.5;
+      ang = 1.35; dist = variante === 'planeta_impacto' ? 6.4 : 5.4 - .5 * ease(local / 3);
+      if (g < 0) { const f = -g / .35; P.asteroide.visible = true; P.asteroide.scale.setScalar(1.5); P.asteroide.position.set(.55 + f * 1.1, .28 + f * 1.8, .85 + f * .8); apuntar(P.asteroide, -1, -1.6, -.7); }
+      else {
+        P.golpe.visible = true; P.crater.forEach((m, k) => m.scale.setScalar(k ? 1 + .004 * Math.sin(t * 9 + k) : 1)); P.crater.forEach((m) => { m.visible = g > .05; });
+        P.ondas.forEach((o, k) => { const a = (((g - k * .28) * .75)); o.visible = a > .1 && a < 2.9; o.position.y = Math.cos(a) * 1.02; o.scale.set(Math.sin(a) * 1.02, Math.sin(a) * 1.02, 1); o.material.opacity = 1 - a / 3; });
+        P.chorro.children.forEach((m, i) => { const q = (g * .8 + (g > 1.2 ? rnd(i * 3) : 0)) % 1.25, a = i * 2.4, v = .35 + .6 * rnd(i * 7); m.visible = variante === 'planeta_impacto' || i % 2 === 0; m.position.set(Math.cos(a) * v * q, 1 + 1.7 * q * (.5 + rnd(i)) - 1.3 * q * q, Math.sin(a) * v * q); m.scale.setScalar(Math.max(.01, 1.3 - q)); });
+        sacudida = Math.sin(local * 70) * .05 * Math.exp(-g * 1.4);
+      }
+    } else if (variante === 'planeta_ceniza') {
+      // El hollín sale del cráter y envuelve el planeta entero.
+      ang = 1.35; dist = 6.2; P.golpe.visible = true; P.crater.forEach((m) => { m.visible = true; }); P.ondas.forEach((o) => { o.visible = false; }); P.chorro.children.forEach((m) => { m.visible = false; });
+      P.ceniza.visible = true; P.ceniza.children.forEach((b, i) => { b.scale.setScalar(Math.max(.001, ease((local + .1 - b.userData.d * .85) / .5)) * (1 + .06 * Math.sin(t * 2 + i))); });
+      const f = ease(local / 2.4); P.sol.intensity = 1.25 - .65 * f; P.nubes.visible = false;
+    } else if (variante === 'planeta_rompe') {
+      // La roca pasa demasiado cerca, se parte y los trozos se reparten hasta formar un anillo.
+      ang = 1.2 + local * .5; dist = 9.2; P.tierra.rotation.set(.32, 0, .3);
+      const g = local - .55; P.rocaFria.visible = g < 0; P.rocaFria.position.set(1.35 - g * .8, 1.1 - g * 1.6, 1.2); P.rocaFria.rotation.set(local * 2, local * 3, 0);
+      P.trozos.visible = g >= 0;
+      P.trozos.children.forEach((m, i) => { const a = -.75 + (rnd(i * 3) * Math.PI * 2 - .3) * ease(g / 2.2) + g * .5, r = 1.65 + (rnd(i * 5) - .5) * .6 * ease(g / 1.2); m.position.set(Math.cos(a) * r, (rnd(i * 7) - .5) * .35 * Math.max(0, 1 - g / 1.8), -Math.sin(a) * r); m.rotation.set(t * 2 + i, i, 0); });
+      P.anillo.visible = g > .9; P.anillo.material.opacity = ease((g - .9) / 1.5);
     } else if (variante === 'planeta_tambalea') {
       // Sin la Luna el eje se tambalea de un lado a otro.
       ang = local * .8; dist = 5.8;
@@ -395,9 +495,10 @@
     // Calle: asfalto con raya amarilla discontinua y aceras con bordillo.
     const camino = new T.Mesh(new T.PlaneGeometry(2.4, 80), toon(0x4a4d57)); camino.rotation.x = -Math.PI / 2; camino.position.set(0, .02, -20);
     S.escena.add(camino);
-    for (let k = 0; k < 30; k++) { const r = new T.Mesh(new T.PlaneGeometry(.09, .7), toon(0xffd23f)); r.rotation.x = -Math.PI / 2; r.position.set(0, .03, 6 - k * 1.6); S.escena.add(r); }
+    S.calle = [camino]; S.ciudad = [];
+    for (let k = 0; k < 30; k++) { const r = new T.Mesh(new T.PlaneGeometry(.09, .7), toon(0xffd23f)); r.rotation.x = -Math.PI / 2; r.position.set(0, .03, 6 - k * 1.6); S.escena.add(r); S.calle.push(r); }
     for (const lado of [-1, 1]) {
-      const acera = conContorno(new T.Mesh(new T.BoxGeometry(.9, .1, 80), toon(0x9ea3ad)), 1.01); acera.position.set(lado * 1.65, .05, -20); S.escena.add(acera);
+      const acera = conContorno(new T.Mesh(new T.BoxGeometry(.9, .1, 80), toon(0x9ea3ad)), 1.01); acera.position.set(lado * 1.65, .05, -20); S.escena.add(acera); S.calle.push(acera);
     }
     // Auto rojo en primer plano que flota o se estrella (superficie_flota, superficie_cae).
     S.autoCerca = auto(0); S.autoCerca.scale.setScalar(.85); S.autoCerca.visible = false; S.escena.add(S.autoCerca);
@@ -410,7 +511,7 @@
       nieve.position.set(m.position.x, m.position.y + m.geometry.parameters.height / 2 - 1.1, m.position.z + .2); S.fondo.add(nieve);
     }
     for (let k = 0; k < 14; k++) {
-      const e = edificio(k); e.position.x = -20 + k * 3.1 + rnd(k) * 1.2; e.position.z = -30 - rnd(k * 9) * 5; S.fondo.add(e);
+      const e = edificio(k); e.position.x = -20 + k * 3.1 + rnd(k) * 1.2; e.position.z = -30 - rnd(k * 9) * 5; S.fondo.add(e); S.ciudad.push(e);
     }
     for (let k = 0; k < 6; k++) {
       const n = new T.Group();
@@ -473,12 +574,43 @@
     S.agua = new T.Mesh(wg, toon(0x2f9fe0, { transparent: true, opacity: .88, flatShading: true })); S.agua.visible = false; S.escena.add(S.agua);
     S.columna = conContorno(new T.Mesh(new T.BoxGeometry(1.7, 1, 1.7), toon(0x2fa8ea, { transparent: true, opacity: .92 })), 1.03);
     S.columna.position.set(1.9, 0, -9); S.columna.visible = false; S.escena.add(S.columna);
+    // Cielo de los videos 07 y 08: segundo sol, bolas de fuego, anillos, Everest contra asteroide y dinosaurios.
+    const cieloGr = (o) => { o.visible = false; S.escena.add(o); return o; };
+    const disco = (r, col, op) => new T.Mesh(new T.CircleGeometry(r, 48), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, fog: false, depthWrite: false }));
+    S.solCielo = cieloGr(new T.Group()); [[4.2, 0xfff3b0, .35], [3, 0xffe066, .6], [2.2, 0xfff8d0, 1]].forEach(([r, c, o], k) => { const d = disco(r, c, o); d.position.z = k * .05; d.renderOrder = k; S.solCielo.add(d); }); S.solCielo.position.set(-7, 10, -52);
+    S.meteoro = cieloGr(new T.Group()); S.meteoro.add(disco(4.4, 0xff8a1f, .4)); S.bola = bolaDeFuego(2, 5); S.meteoro.add(S.bola);
+    S.bolidos = cieloGr(new T.Group()); for (let i = 0; i < 16; i++) S.bolidos.add(bolaDeFuego(.22 + .25 * rnd(i), i));
+    S.arco = cieloGr(new T.Mesh(geoAnillo(21, 28, 0, Math.PI), matAnillo(.85))); S.arco.position.set(3, -7, -78); S.arco.rotation.z = -.12;
+    S.linea = cieloGr(new T.Group()); [[1.3, .25], [.32, 1]].forEach(([w, o]) => { const m = new T.Mesh(new T.PlaneGeometry(w, 60), new T.MeshBasicMaterial({ color: 0xfff6dc, transparent: true, opacity: o, fog: false, depthWrite: false })); m.position.y = 30; S.linea.add(m); }); S.linea.position.set(-6, 0, -78);
+    S.everest = cieloGr(new T.Group());
+    const pico = conContorno(new T.Mesh(new T.ConeGeometry(2.1, 4.4, 7, 1), toon(0x6f7f9c, { flatShading: true })), 1.04); pico.position.set(-2.2, 2.2, 0); S.everest.add(pico);
+    const nievePico = new T.Mesh(new T.ConeGeometry(.83, 1.65, 7, 1), toon(0xffffff, { flatShading: true })); nievePico.position.set(-2.2, 3.62, .02); S.everest.add(nievePico);
+    S.rocaGigante = roca(2.75, 12, 0x8a6a58, 1.03); S.rocaGigante.position.set(2, 2.75, 0); S.everest.add(S.rocaGigante); S.everest.position.set(0, 3, -13);
+    const dino = (col, panza, cuello) => {
+      const g = new T.Group(), m = toon(col, { flatShading: true }), bola = (r, x, y, z, sx = 1, sy = 1, sz = 1, mm = m) => { const b = conContorno(new T.Mesh(new T.IcosahedronGeometry(r, 2), mm), 1.06); b.position.set(x, y, z); b.scale.set(sx, sy, sz); g.add(b); return b; };
+      bola(.8, 0, 1.5, 0, 1.35, 1, .95); bola(.62, .1, 1.3, .32, 1.25, .8, .8, toon(panza));
+      for (let k = 0; k < 6; k++) bola(.42 - k * .06, -1 - k * .4, 1.45 - k * .13, 0, 1.2);
+      if (cuello) { for (let k = 0; k < 6; k++) bola(.36 - k * .025, .9 + k * .17, 1.9 + k * .42, 0); for (const x of [-.6, .6]) for (const z of [-.4, .4]) { const p = conContorno(new T.Mesh(new T.CylinderGeometry(.2, .24, 1.1, 8), m), 1.1); p.position.set(x, .55, z); g.add(p); } }
+      else { bola(.5, .85, 2.1, 0); for (const z of [-.4, .4]) { bola(.4, -.1, 1, z, .9, 1.1, .7); const p = conContorno(new T.Mesh(new T.CylinderGeometry(.15, .19, .9, 8), m), 1.1); p.position.set(0, .45, z); g.add(p); bola(.2, .15, .12, z, 1.6, .6, 1); const br = bola(.11, 1.05, 1.55, z * .9, 2, .8, .8); br.rotation.z = -.5; } }
+      const cx = cuello ? 1.95 : 1.25, cy = cuello ? 4.25 : 2.6, cab = new T.Group();
+      const c1 = conContorno(new T.Mesh(new T.BoxGeometry(cuello ? .7 : 1.15, cuello ? .42 : .62, .6), m), 1.07); cab.add(c1);
+      const boca = new T.Mesh(new T.BoxGeometry(cuello ? .3 : .75, .05, .62), new T.MeshBasicMaterial({ color: TINTA })); boca.position.set(.18, -.12, 0); cab.add(boca);
+      if (!cuello) for (let k = 0; k < 5; k++) { const d = new T.Mesh(new T.ConeGeometry(.05, .13, 4), new T.MeshBasicMaterial({ color: 0xffffff })); d.rotation.x = Math.PI; d.position.set(-.1 + k * .14, -.18, .31); cab.add(d); }
+      for (const l of [-1, 1]) {
+        const ojo = new T.Mesh(new T.SphereGeometry(.13, 12, 10), new T.MeshBasicMaterial({ color: 0xffffff })); ojo.position.set(-.05, .16, .3 * l); cab.add(ojo);
+        const pup = new T.Mesh(new T.SphereGeometry(.065, 10, 8), new T.MeshBasicMaterial({ color: TINTA })); pup.position.set(0, .19, .41 * l); cab.add(pup);
+      }
+      cab.position.set(cx, cy, 0); g.add(cab); g.userData.cab = cab; return g;
+    };
+    S.dinos = cieloGr(new T.Group()); const d1 = dino(0x4fae5a, 0xd8e8a0, false), d2 = dino(0x5a8ad0, 0xcfe0f4, true);
+    d1.position.set(-2.3, 0, -4.2); d1.scale.setScalar(.95); d1.rotation.y = -.25; d2.position.set(2.9, 0, -8); d2.rotation.y = Math.PI + .35; d2.scale.setScalar(.8); S.dinos.add(d1, d2);
+    S.extras = [S.solCielo, S.meteoro, S.bolidos, S.arco, S.linea, S.everest, S.dinos];
     S.hemi = new T.HemisphereLight(0xffffff, 0x88aa66, .7); S.escena.add(S.hemi);
     S.sol = new T.DirectionalLight(0xffffff, .9); S.sol.position.set(-4, 8, 6); S.escena.add(S.sol);
     S.camino = camino;
     S.cielos = {
       dia: cielo('#5ab8f0', '#d8f2ff'), calor: cielo('#ff7a2e', '#ffd27a'),
-      hielo: cielo('#1b2a5a', '#7fa6d6'), noche: cielo('#02040c', '#0b1636'),
+      fuego: cielo('#5a0a0a', '#ff6a2a'), ceniza: cielo('#0c0a0e', '#3a3236'), hielo: cielo('#1b2a5a', '#7fa6d6'), noche: cielo('#02040c', '#0b1636'),
     };
     // Estrellas para la noche.
     const ep = [];
@@ -604,6 +736,15 @@
       for (const l of [-1, 1]) { const pz = conContorno(new T.Mesh(new T.SphereGeometry(.07, 8, 6), toon(0xe0483a)), 1.15); pz.position.set(l * .2, .05, .1); cg.add(pz); }
       cg.scale.y = .7; B.escena.add(cg); B.cangrejos.push(cg);
     }
+    // Ola gigante (playa_tsunami): pared de agua con la cresta enroscada y espuma arriba.
+    const perfil = [[-9, 0], [-5, .25], [-2.6, .55], [-1, .82], [.6, .97], [2, 1], [2.9, .93], [2.6, .84], [1.5, .78], [.5, .62], [.1, .4], [.4, .18], [1.6, 0]];
+    const NX = 60, og = [], oc = [], oi = [];
+    for (let i = 0; i <= NX; i++) for (const [k3, [z, y]] of perfil.entries()) { const x = (i / NX - .5) * 130, a = 1 + .1 * Math.sin(i * .9) + .05 * Math.sin(i * 2.3); og.push(x, y * a, z * .9 + Math.sin(i * .6) * .5); c.set(k3 % 2 ? 0x1565b8 : 0x1f86d6).lerp(turq, y * y * .9); oc.push(c.r, c.g, c.b); }
+    for (let i = 0; i < NX; i++) for (let k = 0; k < perfil.length - 1; k++) { const a = i * perfil.length + k, b = a + perfil.length; oi.push(a, b, a + 1, b, b + 1, a + 1); }
+    const ogg = new T.BufferGeometry(); ogg.setAttribute('position', new T.Float32BufferAttribute(og, 3)); ogg.setAttribute('color', new T.Float32BufferAttribute(oc, 3)); ogg.setIndex(oi); ogg.computeVertexNormals();
+    B.gigante = new T.Group(); B.gigante.add(new T.Mesh(ogg, toon(0xffffff, { vertexColors: true, side: T.DoubleSide, flatShading: true })));
+    B.crestas = []; for (let k = 0; k < 90; k++) { const b = conContorno(new T.Mesh(new T.IcosahedronGeometry(.25 + .3 * rnd(k), 1), toon(0xffffff, { flatShading: true })), 1.06); b.userData.x = (k / 90 - .5) * 90; b.userData.s = rnd(k * 3); B.escena.add(b); B.crestas.push(b); }
+    B.escena.add(B.gigante);
     B.escena.add(new T.HemisphereLight(0xffffff, 0xe0c080, .45));
     const luz = new T.DirectionalLight(0xffffff, .75); luz.position.set(-4, 8, 6); B.escena.add(luz);
   }
@@ -637,6 +778,14 @@
     B.velero.position.x = 10 - t * .3; B.velero.rotation.z = Math.sin(t * 1.5) * .05;
     B.camara.position.set(Math.sin(t * .3) * .25, 2.7, 7.6 - local * .15);
     B.camara.lookAt(0, .7, -5);
+    const gigante = variante === 'playa_tsunami'; B.gigante.visible = gigante;
+    B.crestas.forEach((b) => { b.visible = gigante; });
+    if (gigante) {
+      const f = Math.min(local / 2.6, 1), z = -40 + 28.5 * f, h = 4.6 + .1 * f;
+      B.gigante.position.set(0, -.3, z); B.gigante.scale.set(1, h, 1.5);
+      B.crestas.forEach((b, i) => { b.position.set(b.userData.x, h * (.9 + .1 * Math.sin(i * .62)) + Math.sin(t * 5 + i) * .15, z + 2.4 + b.userData.s * 1.5); b.rotation.set(t + i, t, 0); });
+      B.camara.position.x += Math.sin(t * 45) * .03; B.camara.lookAt(0, 1.6, -5);
+    }
     return B;
   }
 
@@ -648,7 +797,7 @@
     const flota = variante === 'superficie_flota', cae = variante === 'superficie_cae', sismo = variante === 'superficie_tiembla';
     const torre = variante === 'superficie_torre', agua = variante === 'superficie_inundada';
     // Paleta: día normal, calor sin fin, hielo, noche sin Luna.
-    const modo = variante === 'superficie_calor' ? 'calor' : variante === 'superficie_hielo' ? 'hielo' : variante === 'superficie_noche' ? 'noche' : 'dia';
+    const modo = variante === 'superficie_calor' ? 'calor' : variante === 'superficie_hielo' ? 'hielo' : ['superficie_noche', 'superficie_anillos_noche', 'superficie_bolidos'].includes(variante) ? 'noche' : variante === 'superficie_fuego' ? 'fuego' : variante === 'superficie_ceniza' ? 'ceniza' : 'dia';
     S.escena.background = S.cielos[modo];
     S.suelo.material.color.set(modo === 'calor' ? 0xd9b25a : modo === 'hielo' ? 0xeaf4ff : modo === 'noche' ? 0x2f5a3a : 0x7cc85a);
     S.camino.material.color.set(modo === 'hielo' ? 0xc8d6e6 : modo === 'noche' ? 0x24262e : modo === 'calor' ? 0x6a5544 : 0x50535e);
@@ -663,14 +812,53 @@
       for (let i = 0; i < np.count; i++) np.setY(i, 8 - ((rnd(i + 7) * 8 + t * (1.2 + rnd(i) * .8)) % 8));
       np.needsUpdate = true;
     }
+    S.nieve.material.color.set(0xffffff);
+    if (modo === 'fuego') {
+      S.suelo.material.color.set(0x9a5a34); S.camino.material.color.set(0x4a2c2a); S.escena.fog.color.set(0xe0561f); S.hemi.intensity = .55; S.sol.color.set(0xff7a3a); S.sol.intensity = 1.1;
+    } else if (modo === 'ceniza') {
+      S.suelo.material.color.set(0x5a5458); S.camino.material.color.set(0x2a282c); S.escena.fog.color.set(0x352e32); S.hemi.intensity = .45; S.sol.intensity = .3;
+      S.nieve.visible = true; S.nieve.material.color.set(0x8a8288); const np = S.nieve.geometry.attributes.position;
+      for (let i = 0; i < np.count; i++) np.setY(i, 8 - ((rnd(i + 7) * 8 + t * (.6 + rnd(i) * .5)) % 8));
+      np.needsUpdate = true;
+    }
+    // Cielos y figuras de los videos 07 y 08.
+    S.extras.forEach((o) => { o.visible = false; });
+    const dinos = variante === 'superficie_dino', everest = variante === 'superficie_everest', meteoro = variante === 'superficie_meteoro';
+    S.calle.forEach((o) => { o.visible = !dinos; }); S.ciudad.forEach((o) => { o.visible = !dinos && !everest; });
+    S.estrellas.material.transparent = true; S.estrellas.material.opacity = 1;
+    if (meteoro) {
+      S.solCielo.visible = S.meteoro.visible = true; const f = Math.min(local / 3, 1);
+      S.meteoro.position.set(7.2 - f * 1.4, 12 - f * 2.4, -50); S.meteoro.scale.setScalar(.75 + f * .75); apuntar(S.bola, -.55, -1, .2);
+    }
+    if (variante === 'superficie_fuego' || variante === 'superficie_bolidos') {
+      S.bolidos.visible = true; const lluvia = modo === 'fuego';
+      S.bolidos.children.forEach((b, i) => {
+        const f = (local * (.55 + .25 * rnd(i * 3)) + rnd(i * 7)) % 1, z = -9 - rnd(i * 5) * 24, an = 5 + (7 - z) * .24;
+        b.visible = lluvia || i < 7; b.scale.setScalar(lluvia ? 1.1 : 1.3); b.position.set((rnd(i * 11) - .2) * an * 1.3 - f * 5, (lluvia ? 0 : 4) + (1 - f) * 15, z); apuntar(b, -.35, -1, 0);
+      });
+    }
+    if (variante === 'superficie_anillos' || variante === 'superficie_anillos_noche' || variante === 'superficie_bolidos') {
+      S.arco.visible = true; const noche = modo === 'noche'; S.arco.material.opacity = noche ? 1 : .85; S.arco.material.color.setScalar(noche ? 1.35 : 1);
+      if (noche) {
+        // La luz de los anillos borra las estrellas y aclara la calle.
+        const f = ease(local / 1.6); S.estrellas.material.opacity = 1 - .9 * f; S.hemi.intensity = .28 + .35 * f; S.sol.intensity = .15 + .35 * f; S.sol.color.set(0xfff0d0);
+      }
+    }
+    if (variante === 'superficie_linea') S.linea.visible = true;
+    if (everest) { S.everest.visible = true; S.rocaGigante.rotation.y = local * .5; }
+    if (dinos) {
+      S.dinos.visible = true;
+      S.dinos.children.forEach((d, i) => { d.position.y = Math.abs(Math.sin(t * 3 + i * 1.3)) * .07; d.userData.cab.rotation.z = Math.sin(t * 2.2 + i) * .14 + .1; });
+    }
     S.cosas.forEach((o) => o.traverse((m) => { if (m.material && m.material.color && m.material !== tintaMat) {
       m.userData.c0 = m.userData.c0 || m.material.color.clone();
       m.material.color.copy(m.userData.c0); if (modo === 'hielo') m.material.color.lerp(new T.Color(0xffffff), .55);
       if (modo === 'calor') m.material.color.lerp(new T.Color(0xc08a40), .35);
+      if (modo === 'fuego') m.material.color.lerp(new T.Color(0xb0401f), .4); if (modo === 'ceniza') m.material.color.lerp(new T.Color(0x4a4448), .7);
     } }));
     S.cosas.forEach((o, i) => {
       const u = o.userData;
-      o.visible = !vacio;
+      o.visible = !vacio && !(dinos && (o.children.length !== 4 || o.position.z > -2)) && !(everest && u.base.z < -3);
       o.position.copy(u.base); o.rotation.set(0, u.giro, 0);
       if (empuje) {
         const tt = Math.max(0, local - .25 - u.retraso);
@@ -736,7 +924,9 @@
     const golpeSuelo = cae && local > .65 ? Math.exp(-(local - .65) * 2.5) : 0;
     const temblor = sismo || golpeSuelo ? Math.sin(t * 53) * .06 * (sismo ? 1 : golpeSuelo * 1.6) : empuje ? Math.sin(t * 47) * .05 : vacio ? Math.sin(t * 31) * .025 : 0;
     S.camara.position.set(temblor, 1.35 + temblor, 7.2 - local * .25);
-    if (torre) { S.camara.position.y = 2.2; S.camara.lookAt(0, 4.3, -9); }
+    if (everest) { S.camara.position.y = 2.2; S.camara.lookAt(0, 4.1, -9); }
+    else if (meteoro || variante.includes('anillos') || variante === 'superficie_linea' || variante === 'superficie_bolidos') S.camara.lookAt(0, 1.9, -4);
+    else if (torre) { S.camara.position.y = 2.2; S.camara.lookAt(0, 4.3, -9); }
     else if (agua) { S.camara.position.y = 2.3; S.camara.lookAt(0, 1.6, -4); }
     else S.camara.lookAt(0, 1.25, -4);
     return S;
@@ -747,7 +937,10 @@
     escenarios: ['planeta_para', 'planeta_oceanos', 'planeta_dia', 'planeta_gira', 'planeta_luna', 'planeta_tambalea', 'planeta_frena',
       'superficie', 'superficie_vuela', 'superficie_vacia', 'superficie_calor', 'superficie_hielo', 'superficie_noche', 'playa', 'playa_quieta',
       'planeta_deshielo', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'planeta_ecuador', 'planeta_florida',
-      'superficie_flota', 'superficie_cae', 'superficie_tiembla', 'superficie_torre', 'superficie_inundada', 'playa_sube'],
+      'superficie_flota', 'superficie_cae', 'superficie_tiembla', 'superficie_torre', 'superficie_inundada', 'playa_sube',
+      'planeta_anillos', 'planeta_anillos_sombra', 'planeta_asteroide', 'planeta_impacto', 'planeta_crater', 'planeta_ceniza', 'planeta_rompe',
+      'superficie_meteoro', 'superficie_fuego', 'superficie_bolidos', 'superficie_ceniza', 'superficie_anillos', 'superficie_anillos_noche',
+      'superficie_linea', 'superficie_everest', 'superficie_dino', 'playa_tsunami'],
     // Dibuja el escenario en el contexto 2D (ocupa todo el cuadro).
     dibujar(ctx, lugar, t, local, W, H, opciones = {}) {
       if (!renderer || ancho !== W || alto !== H) {

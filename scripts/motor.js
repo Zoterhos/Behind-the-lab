@@ -377,6 +377,10 @@
       ctx.strokeText('SCREECH!', 0, 0); ctx.fillStyle = '#ffd23f'; ctx.fillText('SCREECH!', 0, 0);
       ctx.restore();
     }
+    if (plano.lugar === 'planeta_impacto' && local > .3 && local < 1.1) {
+      // Destello del choque.
+      ctx.fillStyle = `rgba(255,250,225,${Math.max(0, 1 - (local - .3) / .8)})`; ctx.fillRect(-W, -H, W * 3, H * 3);
+    }
     if (plano.lugar === 'planeta_dia' && an) {
       // Lado del sol: ondas de calor. Lado oscuro: copos de nieve.
       for (let k = 0; k < 5; k++) {
@@ -915,7 +919,9 @@
     const dur = plano.fin - plano.inicio, k = TL.planos.indexOf(plano);
     const fino = (x) => Math.min(Math.max(x, 0), 1), suave = (x) => { x = fino(x); return x * x * (3 - 2 * x); };
     // Escenarios que se cuentan en plano abierto: acercamiento lento, sin salto a la cara.
-    if (['planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre'].includes(plano.lugar)) {
+    if (['planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre',
+      'planeta_anillos', 'planeta_anillos_sombra', 'planeta_asteroide', 'planeta_impacto', 'planeta_crater', 'planeta_ceniza', 'planeta_rompe',
+      'superficie_meteoro', 'superficie_everest', 'superficie_anillos', 'superficie_anillos_noche', 'superficie_linea', 'superficie_bolidos', 'superficie_dino', 'playa_tsunami'].includes(plano.lugar)) {
       return { z: 1 + .1 * suave(local / dur), fx: W / 2, fy: H * .55, cx: W / 2, cy: H * .55, p: 0 };
     }
     if (plano.lugar.startsWith('planeta')) {

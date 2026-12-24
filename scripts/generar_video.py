@@ -52,13 +52,19 @@ LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "planeta_gira", 
               "superficie_hielo", "superficie_noche", "playa", "playa_quieta",
               "planeta_deshielo", "planeta_nucleo", "planeta_expande", "planeta_aire", "planeta_ecuador",
               "planeta_florida", "superficie_flota",
-              "superficie_cae", "superficie_tiembla", "superficie_torre", "superficie_inundada", "playa_sube"]
+              "superficie_cae", "superficie_tiembla", "superficie_torre", "superficie_inundada", "playa_sube",
+              "planeta_anillos", "planeta_anillos_sombra", "planeta_asteroide", "planeta_impacto", "planeta_crater",
+              "planeta_ceniza", "planeta_rompe", "superficie_meteoro", "superficie_fuego", "superficie_bolidos",
+              "superficie_ceniza", "superficie_anillos", "superficie_anillos_noche", "superficie_linea",
+              "superficie_everest", "superficie_dino", "playa_tsunami"]
 LUGARES += LUGARES_3D
 SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo", .25),
                 "planeta_oceanos": ("ola", .3), "planeta_luna": ("pop", .45), "playa": ("ola", .2),
                 "playa_quieta": ("ola", .2), "playa_sube": ("ola", .2), "superficie_inundada": ("ola", .2),
                 "superficie_cae": ("estruendo", .65), "superficie_tiembla": ("estruendo", .1),
-                "planeta_expande": ("estruendo", .2), "planeta_nucleo": ("presion", .2)}
+                "planeta_expande": ("estruendo", .2), "planeta_nucleo": ("presion", .2),
+                "planeta_impacto": ("estruendo", .3), "playa_tsunami": ("ola", .1), "superficie_fuego": ("estruendo", .4),
+                "planeta_rompe": ("crujido", .5), "planeta_asteroide": ("zas", .2)}
 # Escenario propio de cada personaje, para sus primeros planos.
 CASA = {"0": "laboratorio", "1": "estacion", "2": "marte", "3": "observatorio",
         "4": "agujero", "5": "oceano", "6": "celula"}
