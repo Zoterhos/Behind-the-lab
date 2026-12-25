@@ -56,7 +56,11 @@ LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "planeta_gira", 
               "planeta_anillos", "planeta_anillos_sombra", "planeta_asteroide", "planeta_impacto", "planeta_crater",
               "planeta_ceniza", "planeta_rompe", "superficie_meteoro", "superficie_fuego", "superficie_bolidos",
               "superficie_ceniza", "superficie_anillos", "superficie_anillos_noche", "superficie_linea",
-              "superficie_everest", "superficie_dino", "playa_tsunami"]
+              "superficie_everest", "superficie_dino", "playa_tsunami",
+              "planeta_doble", "planeta_grande", "planeta_cohete", "planeta_sol", "planeta_colapso",
+              "planeta_luz", "planeta_luna_oscura", "planeta_succion", "planeta_balanza", "planeta_orbita",
+              "planeta_congela", "superficie_cohete", "superficie_montana", "superficie_montana_alta", "superficie_montana_baja", "superficie_pesada", "superficie_apagon",
+              "superficie_congelada", "superficie_hoyo", "playa_congela", "fondo_marino"]
 LUGARES += LUGARES_3D
 SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo", .25),
                 "planeta_oceanos": ("ola", .3), "planeta_luna": ("pop", .45), "playa": ("ola", .2),
@@ -64,7 +68,9 @@ SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo
                 "superficie_cae": ("estruendo", .65), "superficie_tiembla": ("estruendo", .1),
                 "planeta_expande": ("estruendo", .2), "planeta_nucleo": ("presion", .2),
                 "planeta_impacto": ("estruendo", .3), "playa_tsunami": ("ola", .1), "superficie_fuego": ("estruendo", .4),
-                "planeta_rompe": ("crujido", .5), "planeta_asteroide": ("zas", .2)}
+                "planeta_rompe": ("crujido", .5), "planeta_asteroide": ("zas", .2),
+                "planeta_doble": ("presion", .5), "planeta_colapso": ("estruendo", 1.2), "superficie_cohete": ("estruendo", .2),
+                "superficie_montana": ("crujido", .5), "playa_congela": ("crujido", .5), "planeta_cohete": ("zas", .1)}
 # Escenario propio de cada personaje, para sus primeros planos.
 CASA = {"0": "laboratorio", "1": "estacion", "2": "marte", "3": "observatorio",
         "4": "agujero", "5": "oceano", "6": "celula"}
@@ -72,7 +78,8 @@ CASA = {"0": "laboratorio", "1": "estacion", "2": "marte", "3": "observatorio",
 ACCIONES = {"camina": "camina", "salta": "salta", "celebra": "salta", "tira": "tira",
             "llora": "llora", "suda": "suda", "abatido": "abatido", "tiembla": "tiembla",
             "vuela": "vuela", "agarra": "agarra", "flota": "flota", "cae": "cae",
-            "nada": "nada", "patina": "patina"}
+            "nada": "nada", "patina": "patina", "carga": "carga", "desmaya": "desmaya",
+            "late": "late"}
 AUTO = {"win": ["salta", "tira", "camina"], "crash": ["tiembla", "llora", "suda", "abatido"],
         "neutral": ["camina", None]}
 OBJETOS = ["movil", "tarjeta", "billetes"]

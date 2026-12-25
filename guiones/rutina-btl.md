@@ -26,9 +26,13 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
   Nuevos (24-dic): planeta_asteroide, planeta_impacto, planeta_crater, planeta_ceniza, planeta_rompe (se parte y forma un anillo),
   planeta_anillos, planeta_anillos_sombra, superficie_meteoro (segundo sol), superficie_everest (tamaños), superficie_fuego,
   superficie_bolidos, superficie_ceniza, superficie_anillos, superficie_anillos_noche, superficie_linea, superficie_dino, playa_tsunami.
+  Nuevos (25-dic): planeta_doble (crece junto a la normal), planeta_grande, planeta_cohete (sube y cae), superficie_cohete (no despega),
+  superficie_montana / _alta / _baja (Everest que se encoge), superficie_pesada (árboles aplastados), planeta_sol, planeta_colapso
+  (el Sol se vuelve agujero negro), planeta_luz, planeta_luna_oscura, planeta_succion, planeta_balanza, planeta_orbita, planeta_congela,
+  superficie_apagon, superficie_congelada, superficie_hoyo, playa_congela, fondo_marino (chimeneas volcánicas).
   Variar lugares; si un tema necesita otro escenario, crearlo en scripts/mundo3d.js y revisarlo en una imagen fija antes.
 - Moods: euforia / normal / panico, con acción explícita en el pánico (tiembla, suda, vuela, agarra, salta) para evitar la nube "abatido".
-  Acciones nuevas: flota (sin gravedad), cae (se estampa, con superficie_cae), nada (agua a la cintura), patina (gira).
+  Acciones nuevas: flota (sin gravedad), cae (se estampa, con superficie_cae), nada (agua a la cintura), patina (gira), carga (otro igual sobre los hombros), desmaya, late (corazón en el pecho).
 - Transiciones alternando `~ zoom`, `~ whip`, `~ corte` (gags), `~ fundido` (poco). Sin sonido de transición.
 - Extras: `* DATO` (tarjeta abajo), `> globo`, `! SELLO` en la cabecera.
 
@@ -55,6 +59,8 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 - What If All the Ice on Earth Melted? (video-06)
 - What If the Dinosaur Asteroid Hit Today? (video-07)
 - What If Earth Had Rings Like Saturn? (video-08)
+- What If Earth Were Twice as Big? (video-09)
+- What If the Sun Became a Black Hole? (video-10)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.

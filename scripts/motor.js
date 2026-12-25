@@ -283,7 +283,7 @@
     const an = window.MUNDO3D && MUNDO3D.ancla;
     if (an && plano.lugar.startsWith('planeta')) {
       // Diminuto, de pie sobre el planeta: la escala cuenta el chiste.
-      return cs.map((c, i) => ({ c, x: an.x + (i - (cs.length - 1) / 2) * 120, y: an.y + 6, s: .6, fijo: true }));
+      return cs.map((c, i) => ({ c, x: an.x + (i - (cs.length - 1) / 2) * 120, y: an.y + 6, s: an.s || .6, fijo: true }));
     }
     if (TL.viaje) {
       const s = cs.length > 1 ? 1.25 : 1.4;
@@ -377,6 +377,11 @@
       ctx.strokeText('SCREECH!', 0, 0); ctx.fillStyle = '#ffd23f'; ctx.fillText('SCREECH!', 0, 0);
       ctx.restore();
     }
+    if (plano.lugar === 'planeta_colapso' && local > 1.3 && local < 1.9) {
+      // Destello al colapsar el Sol.
+      ctx.fillStyle = `rgba(255,240,200,${Math.max(0, .85 * (1 - (local - 1.3) / .6))})`; ctx.fillRect(-W, -H, W * 3, H * 3);
+    }
+    if (plano.lugar === 'fondo_marino') burbujas(W * .2, H * .95, t, 1), burbujas(W * .82, H * .9, t, 2);
     if (plano.lugar === 'planeta_impacto' && local > .3 && local < 1.1) {
       // Destello del choque.
       ctx.fillStyle = `rgba(255,250,225,${Math.max(0, 1 - (local - .3) / .8)})`; ctx.fillRect(-W, -H, W * 3, H * 3);
@@ -461,6 +466,27 @@
       window.__pose3d = nombre === 'flota' || local < .7 ? 'vuela' : null; drawCharacter(ch, 0, 0, s, true); window.__pose3d = null; ctx.restore();
       return;
     }
+    if (nombre === 'carga') {
+      // El doble de peso: camina encorvado con otro igual a él sentado en los hombros.
+      const paso = Math.abs(Math.sin(t * 6)), hunde = .9 - .05 * paso;
+      ctx.save(); ctx.translate(px + Math.sin(t * 3) * 14, py); ctx.rotate(Math.sin(t * 3) * .03);
+      drawCharacter(ch, 0, -330 * s * hunde + 105 * s, s * .62, true);
+      ctx.scale(1.06, hunde); window.__camina3d = true; drawCharacter(ch, 0, 0, s, true); window.__camina3d = false; ctx.restore();
+      return;
+    }
+    if (nombre === 'desmaya') {
+      // Se levanta de golpe, se tambalea y cae redondo, con estrellitas.
+      const f = Math.min(1, Math.max(0, (local - .9) / .45)), cae = f * f, bote = f >= 1 ? Math.abs(Math.sin((local - 1.35) * 10)) * 30 * Math.exp(-(local - 1.35) * 5) : 0;
+      ctx.save(); ctx.translate(px + cae * 290 * s, py - bote - cae * 60 * s); ctx.rotate((f ? 0 : Math.sin(t * 7) * .09) - cae * 1.45);
+      drawCharacter(ch, 0, 0, s, true); ctx.restore();
+      if (f >= 1) for (let k = 0; k < 5; k++) {
+        const a = t * 4 + k * Math.PI * 2 / 5, x = px - 135 * s + Math.cos(a) * 120 * s, y = py - 210 * s + Math.sin(a) * 34 * s;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath();
+        for (let q = 0; q < 10; q++) { const r = (q % 2 ? 12 : 28) * s, b = q * Math.PI / 5; ctx.lineTo(Math.cos(b) * r, Math.sin(b) * r); }
+        ctx.closePath(); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = TINTA; ctx.stroke(); ctx.restore();
+      }
+      return;
+    }
     if (nombre === 'nada') {
       // Con el agua a la cintura: sube y baja con las olas, que tapan las piernas.
       const sube = ease(local / 2.2), base = py - 60 * s * sube + Math.sin(t * 2.4) * 14;
@@ -499,6 +525,15 @@
         ctx.closePath(); ctx.fill();
         ctx.restore();
       }
+    }
+    if (nombre === 'late') {
+      // El corazón late a lo bruto en el pecho para subir la sangre.
+      const l = Math.pow(Math.abs(Math.sin(t * 5.2)), 6), r = (30 + 13 * l) * s;
+      ctx.save(); ctx.translate(px + 8 * s, py - 268 * s);
+      for (let k = 0; k < 2; k++) { const f = (t * 1.65 + k / 2) % 1; ctx.beginPath(); ctx.arc(0, 0, (45 + f * 90) * s, 0, 7); ctx.lineWidth = 7; ctx.strokeStyle = `rgba(255,70,90,${.8 * (1 - f)})`; ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(0, r); ctx.bezierCurveTo(-r * 1.9, -r * .1, -r * .95, -r * 1.35, 0, -r * .45); ctx.bezierCurveTo(r * .95, -r * 1.35, r * 1.9, -r * .1, 0, r); ctx.closePath();
+      ctx.fillStyle = '#ff2e4d'; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = TINTA; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(-r * .5, -r * .5, r * .2, r * .13, -.6, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fill(); ctx.restore();
     }
     if (nombre === 'llora') {
       ctx.fillStyle = '#60a5fa';
@@ -852,7 +887,9 @@
     ctx.save(); ctx.globalAlpha = alfa;
     if (TL.sub_y) {
       // Sello de caricatura: grande, rojo, con contorno negro, en medio de la acción.
-      ctx.translate(W / 2, H * .46); ctx.rotate(-.14); ctx.scale(2.6 - 1.6 * k, 2.6 - 1.6 * k);
+      // En la calle va más arriba para no tapar la cara.
+      const pl = TL.planos.find((p) => st.inicio >= p.inicio && st.inicio < p.fin);
+      ctx.translate(W / 2, H * (pl && pl.lugar.startsWith('superficie') ? .35 : .46)); ctx.rotate(-.14); ctx.scale(2.6 - 1.6 * k, 2.6 - 1.6 * k);
       ctx.font = '900 250px Montserrat, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const a2 = ctx.measureText(st.texto).width + 110;
       rr(-a2 / 2, -150, a2, 300, 40); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 16; ctx.strokeStyle = TINTA; ctx.stroke();
@@ -921,7 +958,8 @@
     // Escenarios que se cuentan en plano abierto: acercamiento lento, sin salto a la cara.
     if (['planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre',
       'planeta_anillos', 'planeta_anillos_sombra', 'planeta_asteroide', 'planeta_impacto', 'planeta_crater', 'planeta_ceniza', 'planeta_rompe',
-      'superficie_meteoro', 'superficie_everest', 'superficie_anillos', 'superficie_anillos_noche', 'superficie_linea', 'superficie_bolidos', 'superficie_dino', 'playa_tsunami'].includes(plano.lugar)) {
+      'superficie_meteoro', 'superficie_everest', 'superficie_anillos', 'superficie_anillos_noche', 'superficie_linea', 'superficie_bolidos', 'superficie_dino', 'playa_tsunami',
+      'planeta_doble', 'planeta_cohete', 'planeta_sol', 'planeta_colapso', 'planeta_luz', 'planeta_luna_oscura', 'planeta_succion', 'planeta_balanza', 'planeta_orbita', 'planeta_congela', 'superficie_cohete', 'superficie_pesada', 'superficie_montana', 'superficie_montana_alta', 'superficie_montana_baja', 'superficie_hoyo', 'playa_congela', 'fondo_marino'].includes(plano.lugar)) {
       return { z: 1 + .1 * suave(local / dur), fx: W / 2, fy: H * .55, cx: W / 2, cy: H * .55, p: 0 };
     }
     if (plano.lugar.startsWith('planeta')) {
@@ -933,7 +971,7 @@
     }
     const acc = (plano.personajes[0] || {}).accion;
     const fx = W / 2, cara = H * .965 - 700, torso = H * .965 - 520;
-    if (['vuela', 'agarra', 'flota', 'cae', 'nada'].includes(acc) || dur < 1.5) return { z: 1 + .06 * local, fx, fy: H * .55, cx: fx, cy: H * .55, p: 0 };
+    if (['vuela', 'agarra', 'flota', 'cae', 'nada', 'carga', 'desmaya'].includes(acc) || dur < 1.5) return { z: 1 + .06 * local, fx, fy: H * .55, cx: fx, cy: H * .55, p: 0 };
     const inicio = Math.min(dur * .38, 1.1), p = suave((local - inicio) / .26);
     const fy = k % 2 ? torso : cara, zmax = k % 2 ? 1.45 : 1.85;
     return { z: 1 + (zmax - 1) * p + .03 * local, fx, fy, cx: fx, cy: fy + (H * .6 - fy) * p, p };
