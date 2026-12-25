@@ -69,3 +69,5 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 - 24-dic: "Generar" tarda ~13 min por video (26 min los dos): es normal, no cancelar. Subir a main una sola vez con los 2 videos.
 - 24-dic: antes de empujar conviene sacar una imagen fija por escena en local (Playwright de Python + /usr/bin/google-chrome,
   montaje con generar_video.construir_montaje) y corregir ahí tamaños y objetos que tapen la cara o los subtítulos.
+- 25-dic: los dos videos se renderizaron en 18 min. En escenas de planeta conviene bajar el encuadre (`mira` en mundo3d.js) para
+  que el subtítulo no tape al personaje; los objetos del cielo (Sol, agujero negro, Luna) van entre el 25 % y el 45 % del alto.
