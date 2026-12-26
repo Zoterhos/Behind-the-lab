@@ -178,6 +178,27 @@ def _comprimir_png(png: bytes) -> bytes:
     return out.getvalue()
 
 
+def render_reto(reto: str, del_guion, audio: Path, duracion: float, final: Path, miniatura_seg=None) -> None:
+    """Un video "de niveles": scripts/retos/<reto>.js dibuja y sonido_<reto>.py pone los efectos."""
+    aqui, trabajo = Path(__file__).resolve().parent / "retos", final.parent / ".trabajo"
+    trabajo.mkdir(exist_ok=True)
+    palabras, sfx = trabajo / "palabras.json", trabajo / "efectos.wav"
+    palabras.write_text(json.dumps([{"text": p.texto, "start": p.inicio, "end": p.fin} for p in del_guion],
+                                   ensure_ascii=False), encoding="utf-8")
+    subprocess.run([sys.executable, str(aqui / f"sonido_{reto}.py"), str(sfx)], check=True)
+    subprocess.run([sys.executable, str(aqui / "render.py"), reto, str(final), "--palabras", str(palabras),
+                    "--voz", str(audio), "--sfx", str(sfx), "--fin", f"{duracion:.2f}"], check=True)
+    if miniatura_seg is not None:  # la miniatura es un fotograma del propio video
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-ss", str(miniatura_seg), "-i", str(final),
+                        "-frames:v", "1", "-pix_fmt", "rgb24", str(final.parent / "thumbnail-9x16.png")], check=True)
+        png = (final.parent / "thumbnail-9x16.png")
+        if png.stat().st_size > MAX_MINIATURA:
+            png.write_bytes(_comprimir_png(png.read_bytes()))
+    for f in trabajo.iterdir():
+        f.unlink()
+    trabajo.rmdir()
+
+
 # ---------------------------------------------------------------- principal
 
 def main() -> None:
@@ -276,6 +297,15 @@ def main() -> None:
         return
 
     # 3. Video
+    if meta.get("reto"):  # reto por niveles con su propia animación (scripts/retos/)
+        final = carpeta / f"{nombre}.mp4"
+        render_reto(str(meta["reto"]), del_guion, audio, duracion, final, meta.get("miniatura_seg"))
+        informe.avisos += planos_quietos(final)
+        informe.datos["Reto"] = meta["reto"]
+        crono.marca("render del reto")
+        guardar_informe()
+        print(f"Listo: {final}")
+        return
     palabras_guion = [{"w": p.texto, "inicio": p.inicio, "fin": p.fin} for p in del_guion]
     montaje = gv.construir_montaje(escenas, palabras_guion, bloques, *gv.FORMATOS["vertical"])
     montaje["textos"] = gv.TEXTOS[idioma]

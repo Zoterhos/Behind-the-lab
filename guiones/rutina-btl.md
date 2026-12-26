@@ -58,6 +58,20 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
   texto con título y descripción en inglés listos para copiar, y avisar a MIKE. No hay cola: no se sube nada al día siguiente.
   Los 2 videos salen siempre en Facebook.
 
+## Retos por niveles (26-dic, aprobado por MIKE)
+Una sola situación que empeora por niveles, con marcador en pantalla. Ejemplo completo: video-13 (reto `luna`).
+- `entrada/video-NN.md` lleva en la cabecera `reto: <nombre>` y `miniatura_seg: <segundo>` (la miniatura es ese fotograma).
+  Las escenas del .md solo sirven para alinear la voz: la imagen la dibuja `scripts/retos/<nombre>.js`.
+- Archivos de un reto: `scripts/retos/<nombre>.html` (copiar luna.html y cambiar el .js), `<nombre>.js` (define `__listo` y
+  `__cuadro(t)`, 1080x1920, todo depende solo de t) y `sonido_<nombre>.py` (recibe la ruta del .wav de salida).
+  Para uno nuevo, copiar luna.js: ya trae costa con ciudad y mar, Tierra y Luna con texturas de la NASA, grietas, rocas, anillos,
+  marcador de nivel y subtítulos. Los tiempos van en `K`, sacados de las palabras de la voz (creative_transcribe_audio).
+- Estructura: 0-2,5 s el peor momento llenando la pantalla; 4-5 niveles de 3-6 s, cada uno con cifra grande, medidor y golpe de
+  sonido; final que enlaza con el primer cuadro. En cada nivel tiene que moverse algo grande: nada de 3 s quietos.
+- Revisar en local (2 min): `python3 scripts/retos/render.py <nombre> fotos --palabras p.json --fotos 0,3,8` y luego el mp4.
+- No repetir la misma escalada: cambiar escenario, objeto, unidad y desenlace. No copiar videos de otros canales.
+- Volumen: pipeline.py y retos/render.py ya entregan cerca de -14 LUFS (antes salía a -24,5).
+
 ## Temas usados
 - What If Earth Stopped Spinning? (video-03)
 - What If the Moon Disappeared Tonight? (video-04)
@@ -69,6 +83,7 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 - What If the Sun Became a Black Hole? (video-10)
 - What If You Fell Through the Center of the Earth? (video-11)
 - What If Earth Had Two Moons? (video-12)
+- What If the Moon Kept Getting Closer? (video-13, reto por niveles)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
