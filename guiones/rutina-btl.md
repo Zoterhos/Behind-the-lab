@@ -6,7 +6,12 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 ## Guion
 - Formato "What If...?" de ciencia/espacio, gancho hipotético en la 1ª frase y revelación grande al final.
   Referencia de estilo: youtube.com/shorts/XhAmMw7DQog (lo visual ilustra la idea paso a paso).
-- 110-135 palabras (≈45-55 s con la voz Jeffery). Cierre fijo: "Follow Behind The Lab for more."
+- Cada día (MIKE, 26-dic), un video CORTO de 20-30 s (52-68 palabras con la voz Jeffery) y uno LARGO de máximo 60 s (110-135 palabras).
+- Golpe antes del segundo 4: "What if" en 10 palabras o menos y el desastre ya en pantalla en la escena 1 o 2; la explicación, después.
+  En los videos 3 y 4 la mayor caída de público fue entre los segundos 4 y 11, durante la explicación suave.
+- Sin despedida en la voz (el "Subscribe/Follow" va solo en la descripción). El corto enlaza su última frase y escena con la primera,
+  en bucle; el largo termina con una pregunta concreta y fácil de responder.
+- Variar estructura, desenlace y cierre frente a los 4 videos más recientes: YouTube no monetiza lo que parece plantilla.
 - Ciencia correcta: revisar cada dato antes de grabar la voz.
 - `entrada/video-NN.txt`: cabecera `titulo:`, `miniatura:` (2-3 palabras, sin repetir), `idioma: en`, línea en blanco y el texto
   limpio (sin etiquetas: los subtítulos salen de aquí).
@@ -16,8 +21,8 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 - Bajar el mp3 por fallback_download_url (storage.googleapis.com) a `entrada/video-NN.mp3`.
 - Si ElevenLabs falla ("Query rejected by admin query settings"), no reintentar: avisar a MIKE (él genera la voz en la web).
 
-## Escenas (`entrada/video-NN.md`, dirigidas a mano; ver video-03.md y video-04.md)
-- Una frase corta por escena (2-3 s), 14-18 escenas. Cabecera: `## personaje: mood [lugar] ~ transición`.
+## Escenas (`entrada/video-NN.md`, dirigidas a mano; ver video-03.md y video-04.md como ejemplo de dirección, no de duración ni cierre)
+- Una frase corta por escena (2-3 s), 8-12 escenas en el corto y 14-18 en el largo. Cabecera: `## personaje: mood [lugar] ~ transición`.
 - Personajes 3D aprobados: `orion` y `lyra` (los demás aún son 2D: no usarlos de protagonista).
 - Lugares 3D: planeta_para, planeta_oceanos, planeta_dia, planeta_gira, planeta_luna, planeta_tambalea, planeta_frena,
   superficie, superficie_vuela, superficie_vacia, superficie_calor, superficie_hielo, superficie_noche, playa, playa_quieta.
@@ -50,9 +55,9 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 ## Publicación
 - Facebook (Windsor facebook_organic, cuenta 1532748296586890): Reel con título + 1-2 frases + "Follow Behind The Lab for more science, space and the unknown." + 3 hashtags.
 - YouTube (Windsor youtube, cuenta 241825): público, categoría 28, made_for_kids false, descripción en inglés:
-  1-2 frases + "Subscribe to Behind The Lab for more science, space and the unknown." + #Science #Space #Shorts. Sin capítulos ni SRT.
+  1-2 frases + una pregunta corta sobre el tema + "Subscribe to Behind The Lab for more science, space and the unknown." + #Science #Space #Shorts. Sin capítulos ni SRT.
   Luego miniatura thumbnail-9x16.png (falla mientras el canal no esté verificado: no es error grave).
-- Windsor gratis = 1 subida a YouTube al día (se reinicia a medianoche del Pacífico). Decisión de MIKE (23-dic): el 1er video
+- Windsor gratis = 1 subida a YouTube al día (se reinicia a medianoche del Pacífico). Alternar cada día si es el corto o el largo. Decisión de MIKE (23-dic): el 1er video
   sale solo en YouTube; el 2º lo sube él a mano en YouTube Studio. Para el 2º (y para cualquiera que Windsor rechace por el
   límite) dejar en /mnt/project-files/behind-the-lab/youtube-manual/video-NN/ el mp4, la miniatura thumbnail-9x16.png y un
   texto con título y descripción en inglés listos para copiar, y avisar a MIKE. No hay cola: no se sube nada al día siguiente.
