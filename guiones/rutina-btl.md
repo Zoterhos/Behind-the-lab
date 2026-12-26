@@ -31,8 +31,14 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
   (el Sol se vuelve agujero negro), planeta_luz, planeta_luna_oscura, planeta_succion, planeta_balanza, planeta_orbita, planeta_congela,
   superficie_apagon, superficie_congelada, superficie_hoyo, playa_congela, fondo_marino (chimeneas volcánicas).
   Variar lugares; si un tema necesita otro escenario, crearlo en scripts/mundo3d.js y revisarlo en una imagen fija antes.
+  Nuevos (26-dic): superficie_pozo (hoyo en la calle), planeta_tunel / _centro / _sale / _vaiven / _total (Tierra cortada con túnel, el
+  personaje viaja dentro), planeta_rasguno (corte sin túnel con flecha), tunel_roca, tunel_rapido (bala), tunel_lava, tunel_centro (flechas),
+  tunel_cero, tunel_veloz, tunel_frena, tunel_salida (usar con `flota`), planeta_dos_lunas, planeta_marea, planeta_estira, planeta_lunas_alejan,
+  planeta_lunas_choque (choca a los 2.1 s), planeta_hermana, planeta_hermana_choque, planeta_cicatriz (cara oculta de la Luna),
+  superficie_dos_lunas, superficie_lunas_brillo, superficie_eclipse.
 - Moods: euforia / normal / panico, con acción explícita en el pánico (tiembla, suda, vuela, agarra, salta) para evitar la nube "abatido".
-  Acciones nuevas: flota (sin gravedad), cae (se estampa, con superficie_cae), nada (agua a la cintura), patina (gira), carga (otro igual sobre los hombros), desmaya, late (corazón en el pecho).
+  Acciones nuevas: flota (sin gravedad), cae (se estampa, con superficie_cae), nada (agua a la cintura), patina (gira), carga (otro igual sobre los hombros), desmaya, late (corazón en el pecho),
+  asoma / brota / hunde (en superficie_pozo: agarrado al borde, sale disparado, se resbala y cae).
 - Transiciones alternando `~ zoom`, `~ whip`, `~ corte` (gags), `~ fundido` (poco). Sin sonido de transición.
 - Extras: `* DATO` (tarjeta abajo), `> globo`, `! SELLO` en la cabecera.
 
@@ -61,6 +67,8 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
 - What If Earth Had Rings Like Saturn? (video-08)
 - What If Earth Were Twice as Big? (video-09)
 - What If the Sun Became a Black Hole? (video-10)
+- What If You Fell Through the Center of the Earth? (video-11)
+- What If Earth Had Two Moons? (video-12)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.

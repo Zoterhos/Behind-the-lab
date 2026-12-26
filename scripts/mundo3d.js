@@ -21,6 +21,12 @@
 // agujero), planeta_luz (la última luz), planeta_luna_oscura, planeta_succion, planeta_balanza,
 // planeta_orbita, planeta_congela, superficie_apagon, superficie_congelada, superficie_hoyo (sobre la
 // ciudad), playa_congela (el mar se hiela), fondo_marino (chimeneas volcánicas bajo el hielo).
+// Hoyo por el centro de la Tierra: superficie_pozo, planeta_tunel (corte con el túnel; el personaje cae),
+// planeta_tunel_centro, _sale, _vaiven, _total, planeta_rasguno (lo que hemos cavado), tunel_roca,
+// tunel_rapido (bala), tunel_lava, tunel_centro (flechas), tunel_cero, tunel_veloz, tunel_frena, tunel_salida.
+// Dos lunas: planeta_dos_lunas, planeta_marea, planeta_estira, planeta_lunas_alejan, planeta_lunas_choque,
+// superficie_dos_lunas, superficie_lunas_brillo, superficie_eclipse, planeta_hermana, planeta_hermana_choque,
+// planeta_cicatriz (la cara oculta de la Luna).
 (() => {
   if (!window.THREE) return;
   const T = THREE;
@@ -139,6 +145,23 @@
     for (const x of [-.045, .045]) pz(new T.CylinderGeometry(.025, .045, .07, 12), 0x4a4d57, .035, x);
     const f = new T.Group(); [[.1, .5, 0xff5a1f], [.07, .36, 0xffb01f], [.04, .22, 0xfff6c0]].forEach(([r, h, col], k) => { const m = new T.Mesh(new T.ConeGeometry(r, h, 14), new T.MeshBasicMaterial({ color: col, fog: false })); m.rotation.x = Math.PI; m.position.set(0, -h / 2, k * .05); f.add(m); });
     g.add(f); g.userData.llama = f; return g;
+  }
+
+  // Luna de caricatura con mares oscuros y cráteres; no le afectan la luz ni la niebla.
+  function lunaBola(r, tono = 0xffffff) {
+    const g = new T.Group(), geo = new T.IcosahedronGeometry(r, 3), v = geo.attributes.position, col = [];
+    for (let i = 0; i < v.count; i += 3) {
+      const x = (v.getX(i) + v.getX(i + 1) + v.getX(i + 2)) / 3 / r, y = (v.getY(i) + v.getY(i + 1) + v.getY(i + 2)) / 3 / r;
+      const c = .84 + .1 * rnd(i * .37) + .06 * (y - x); for (let k = 0; k < 3; k++) col.push(c, c, c * 1.03);
+    }
+    geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.add(conContorno(new T.Mesh(geo, new T.MeshBasicMaterial({ color: tono, vertexColors: true, fog: false })), 1.045));
+    for (let i = 0; i < 13; i++) {
+      const a = (rnd(i * 3) - .5) * 2.5, b = (rnd(i * 7) - .5) * 2.1, q = (i < 4 ? .2 + .08 * rnd(i) : .07 + .06 * rnd(i)) * r;
+      const c = new T.Mesh(new T.CircleGeometry(q, 20), new T.MeshBasicMaterial({ color: i < 4 ? 0xa9afbd : 0x8e94a4, fog: false }));
+      const d = new T.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)); c.position.copy(d).multiplyScalar(r * (1.004 + i * .0007)); c.lookAt(d.multiplyScalar(r * 3)); g.add(c);
+    }
+    return g;
   }
 
   // ---------------------------------------------------------------- planeta
@@ -335,7 +358,32 @@
       for (const x of [-.33, .33]) { const c = new T.Mesh(new T.CylinderGeometry(.01, .01, 1, 5), new T.MeshBasicMaterial({ color: 0xffe9a8 })); c.position.set(x / 2, -.47, 0); c.rotation.z = Math.atan2(x, .95); g.add(c); }
       const cosa = l < 0 ? solBola(.25) : agujero(.13); cosa.position.set(0, l < 0 ? -.58 : -.62, .12); g.add(cosa); g.userData.cosa = cosa; P.balanza.add(g); return g;
     });
-    P.extras = [P.chica, P.cohete, P.solB, P.hoyo, P.fotones, P.jalon, P.hielo, P.via, P.balanza, P.anillo, P.sombra, P.asteroide, P.rocaFria, P.trozos, P.golpe, P.ceniza];
+    // Corte de la Tierra con un túnel de lado a lado (video 11).
+    P.media = poner(new T.Group());
+    const mg = new T.SphereGeometry(1, 96, 64, Math.PI, Math.PI), mu = mg.attributes.uv; for (let i = 0; i < mu.count; i++) mu.setX(i, .5 + mu.getX(i) * .5);
+    P.media.add(conContorno(new T.Mesh(mg, toon(0xffffff, { map: P.texMar })), 1.03));
+    [[1.03, TINTA], [1, 0x4fae5a], [.965, 0x6b4028], [.93, 0xd9481f], [.75, 0xf26a21], [.55, 0xffa51f], [.22, 0xfff3a0]].forEach(([r, col], k) => {
+      const m = new T.Mesh(new T.CircleGeometry(r, 80), new T.MeshBasicMaterial({ color: col })); m.position.z = .002 + k * .004; P.media.add(m);
+    });
+    P.tunel = new T.Group(); P.media.add(P.tunel);
+    [[.62, TINTA, .034], [.56, 0x8a5a48, .038], [.46, 0x2c1a33, .042]].forEach(([w, col, z]) => { const m = new T.Mesh(new T.PlaneGeometry(w, 2.08), new T.MeshBasicMaterial({ color: col })); m.position.z = z; P.tunel.add(m); });
+    P.rasguno = new T.Group(); P.media.add(P.rasguno);
+    const ra = new T.Mesh(new T.PlaneGeometry(.05, .035), new T.MeshBasicMaterial({ color: 0xffffff })); ra.position.set(.42, .895, .05); ra.rotation.z = -.44; P.rasguno.add(ra);
+    P.flecha = new T.Group(); const fc = conContorno(new T.Mesh(new T.ConeGeometry(.1, .2, 4), new T.MeshBasicMaterial({ color: 0xffd23f })), 1.2), fp = conContorno(new T.Mesh(new T.BoxGeometry(.07, .3, .07), new T.MeshBasicMaterial({ color: 0xffd23f })), 1.2);
+    fc.rotation.x = Math.PI; fp.position.y = .22; P.flecha.add(fc, fp); P.flecha.rotation.z = -.44; P.rasguno.add(P.flecha);
+    // Dos lunas (video 12): la de siempre, la nueva y la Luna en grande con su hermana y su cicatriz.
+    P.l1 = poner(lunaBola(.24)); P.l2 = poner(lunaBola(.24, 0xffe9c4));
+    P.orbitas = [0, 1].map((k) => { const g = poner(new T.Group()); for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, m = new T.Mesh(new T.SphereGeometry(.016, 6, 5), new T.MeshBasicMaterial({ color: k ? 0xffd98a : 0x8fe6ff })); m.position.set(Math.cos(a), 0, Math.sin(a)); g.add(m); } return g; });
+    P.pedazos = poner(new T.Group()); for (let i = 0; i < 60; i++) P.pedazos.add(roca(.04 + .08 * rnd(i), i, i % 2 ? 0x8e94a4 : 0xb98a54, 1.12));
+    P.granLuna = poner(new T.Group()); P.granLuna.add(lunaBola(1)); P.hermana = poner(lunaBola(.36, 0xffe0b0));
+    P.costra = new T.Group(); P.granLuna.add(P.costra);
+    for (let i = 0; i < 120; i++) {
+      // Tierras altas amontonadas en la cara oculta (hacia -Z de la Luna).
+      const q = Math.sqrt((i + .5) / 120) * 1.0, a = i * 2.39996, d = new T.Vector3(Math.sin(q) * Math.cos(a), Math.sin(q) * Math.sin(a), -Math.cos(q));
+      const m = conContorno(new T.Mesh(new T.IcosahedronGeometry(.08 + .06 * rnd(i), 1), toon([0xa98558, 0x94714a, 0xbd9868][i % 3], { flatShading: true })), 1.07);
+      m.position.copy(d); m.scale.set(1, 1, .5 + .5 * rnd(i * 3)); m.lookAt(d.clone().multiplyScalar(3)); P.costra.add(m);
+    }
+    P.extras = [P.media, P.l1, P.l2, ...P.orbitas, P.pedazos, P.granLuna, P.hermana, P.chica, P.cohete, P.solB, P.hoyo, P.fotones, P.jalon, P.hielo, P.via, P.balanza, P.anillo, P.sombra, P.asteroide, P.rocaFria, P.trozos, P.golpe, P.ceniza];
 
     P.sol = new T.DirectionalLight(0xffffff, 1.25); P.sol.position.set(3, 1.5, 4);
     P.escena.add(P.sol);
@@ -489,6 +537,44 @@
       ang = local; dist = 8; alturaCam = 2.6; P.sol.intensity = .95; P.tierra.scale.setScalar(.36);
       P.hoyo.visible = true; P.hoyo.position.set(0, 1.3, -.6); P.hoyo.scale.setScalar(1.25); P.hoyo.userData.disco.rotation.x = -1.28; P.hoyo.userData.arco.lookAt(P.camara.position); P.hoyo.userData.disco.rotation.z = t * 1.5;
       P.via.visible = true; P.via.scale.set(1.45, 1, 2.1); P.via.position.set(0, .55, -.6);
+    } else if (variante.startsWith('planeta_tunel') || variante === 'planeta_rasguno') {
+      // Media Tierra abierta: el personaje viaja por el túnel (P.viajero = altura, 1 arriba, -1 abajo).
+      dist = 5.2; mira = .42; alturaCam = .5; if (variante === 'planeta_tunel_total') { dist = 6; mira = .3; } P.tierra.visible = false; P.media.visible = true; P.media.rotation.y = .12 + .06 * Math.sin(local);
+      const hoyo = variante !== 'planeta_rasguno'; if (!hoyo) { dist = 5.7; mira = .98; } P.tunel.visible = hoyo; P.rasguno.visible = !hoyo; P.flecha.position.set(.55 + .05 * Math.abs(Math.sin(t * 5)), 1.17 + .1 * Math.abs(Math.sin(t * 5)), .06);
+      P.viajero = !hoyo ? null : variante === 'planeta_tunel' ? 1.02 - 1.5 * easeIn((local - .75) / 1.5) : variante.endsWith('_centro') ? 1 - ease(local / 1.7) : variante.endsWith('_sale') ? .1 - 1 * ease(local / 2.8)
+        : variante.endsWith('_total') ? Math.cos(Math.PI * Math.min(local / 1.7, 1)) * .92 : Math.cos(local * 3.4) * .86;
+    } else if (variante === 'planeta_dos_lunas' || variante === 'planeta_marea' || variante === 'planeta_estira') {
+      // La Luna de siempre, pequeña y lejos; la nueva aparece de golpe mucho más cerca.
+      ang = 1.2 + local * .4; dist = 7.8; mira = 1.4; P.l1.visible = P.l2.visible = true;
+      P.l1.position.set(-1.3, 2.3, -1.6); P.l2.position.set(.82 + .05 * Math.sin(t), 2, 1); P.l1.rotation.y = t * .3; P.l2.rotation.y = -t * .4; P.l1.scale.setScalar(.85);
+      const f = variante === 'planeta_dos_lunas' ? ease((local - .9) / .35) : 1; P.l2.scale.setScalar(Math.max(.001, 1.25 * f * (1 + .25 * Math.sin(local * 22) * Math.exp(-Math.max(local - 1.1, 0) * 5) * (variante === 'planeta_dos_lunas' ? 1 : 0))));
+      if (variante === 'planeta_marea') {
+        // El agua se abulta hacia la luna cercana (y al otro lado).
+        const m = ease((local - .1) / 1.2) * (1 + .1 * Math.sin(t * 5)); P.mar.visible = true; P.mar.material.opacity = .62; P.mar.scale.set(1.01 + .36 * m, 1.0 - .02 * m, 1.01); P.nubes.visible = false; P.tierra.rotation.set(0, 0, .5); ang = 1.2;
+        P.l1.visible = false; P.l2.position.set(1.12, 2, .5);
+      }
+      if (variante === 'planeta_estira') { const a = .1 * Math.sin(local * 5); P.tierra.scale.set(1 - a * .7, 1 + a, 1 - a * .7); P.l1.visible = false; P.tierra.rotation.set(0, 0, 0); }
+    } else if (variante === 'planeta_lunas_alejan' || variante === 'planeta_lunas_choque') {
+      // Las mareas empujan las dos lunas hacia afuera; la cercana corre más y alcanza a la otra.
+      ang = local; dist = 11.2; alturaCam = 3.4; mira = .95; P.tierra.scale.setScalar(.62); const ch = variante === 'planeta_lunas_choque', f = ch ? 1 : ease(local / 3.2);
+      const r1 = 2.0 + .1 * f, r2 = ch ? 2.1 : 1.15 + .75 * f, tc = 2.1, d = local - tc, a1 = ch ? 1.12 : 2.5 - local * .35, a2 = ch ? 1.12 + 1.9 * Math.max(-d / tc, 0) : .2 + local * 1.1;
+      P.orbitas.forEach((o, k) => { o.visible = !ch || d < 0; o.scale.setScalar(k ? r2 : r1); });
+      P.l1.visible = P.l2.visible = !ch || d < 0; P.l1.scale.setScalar(1.15); P.l2.scale.setScalar(1.15); P.l1.position.set(Math.cos(a1) * r1, 0, Math.sin(a1) * r1); P.l2.position.set(Math.cos(a2) * r2, 0, Math.sin(a2) * r2);
+      if (ch && d >= 0) {
+        P.pedazos.visible = true; sacudida = Math.sin(local * 70) * .05 * Math.exp(-d * 2);
+        P.pedazos.children.forEach((m, i) => { const u = rnd(i * 3) * 2 - 1, a = i * 2.4, q = Math.sqrt(1 - u * u), v = (.3 + 1.1 * rnd(i * 7)) * ease(d / 1.8); m.position.set(Math.cos(a1) * r1 + Math.cos(a) * q * v, u * v * .8, Math.sin(a1) * r1 + Math.sin(a) * q * v); m.rotation.set(t * 3 + i, t * 2, 0); m.scale.setScalar(1.3); });
+      }
+    } else if (variante === 'planeta_hermana' || variante === 'planeta_hermana_choque' || variante === 'planeta_cicatriz') {
+      // La Luna en grande: su hermana pequeña, el choque lento y la costra que quedó en la cara oculta.
+      dist = 5.8; mira = 1.1; P.tierra.visible = false; P.granLuna.visible = true; P.hermana.visible = variante !== 'planeta_cicatriz';
+      if (variante === 'planeta_hermana') { P.granLuna.rotation.set(0, .3 + local * .15, 0); P.costra.visible = false; P.hermana.scale.setScalar(.85); P.hermana.position.set(.72 + .05 * Math.sin(t * 2), 1.62 + .07 * Math.sin(t * 2.6), .1); P.hermana.rotation.y = t * .5; }
+      else if (variante === 'planeta_hermana_choque') {
+        // La costra mira a la cámara, algo a la derecha: la hermana se aplasta ahí como un panqueque.
+        const g = local - .55, f = ease(g / .6); P.granLuna.rotation.set(0, Math.PI + .4, 0); P.costra.visible = g > 0; P.costra.children.forEach((m, i) => { m.scale.setScalar(Math.max(.001, ease((g - i * .004) / .4))); });
+        const e = new T.Vector3(Math.sin(.4), .1, Math.cos(.4)), r = g < 0 ? 1.3 - g * 1.6 : 1.3 - .75 * f; P.hermana.position.copy(e.multiplyScalar(r)); P.hermana.position.y += g < 0 ? -g * .9 : 0; P.hermana.scale.setScalar(1 - .3 * f); P.hermana.visible = f < .95;
+        sacudida = g > 0 ? Math.sin(local * 70) * .04 * Math.exp(-g * 3) : 0;
+      } else { P.costra.visible = true; P.costra.children.forEach((m) => m.scale.setScalar(1)); P.granLuna.rotation.set(0, .5 + (Math.PI - .3) * ease((local - .2) / 1.6), 0); }
+      P.granLuna.position.set(sacudida, sacudida * .6, 0);
     } else if (variante === 'planeta_tambalea') {
       // Sin la Luna el eje se tambalea de un lado a otro.
       ang = local * .8; dist = 5.8;
@@ -737,7 +823,14 @@
     S.hoyo = cieloGr(agujero(3.1)); S.hoyo.position.set(1.2, 9.6, -34);
     // Árboles en primer plano que se aplastan (superficie_pesada).
     S.arboles = cieloGr(new T.Group()); [[-1.3, .2, 3], [1.35, -.6, 8]].forEach(([x, z, i]) => { const a = arbol(i); a.position.set(x, .1, z); S.arboles.add(a); });
-    S.extras = [S.arboles, S.lanza, S.monte, S.hoyo, S.solCielo, S.meteoro, S.bolidos, S.arco, S.linea, S.everest, S.dinos];
+    // Pozo sin fondo en medio de la calle (video 11): círculos cada vez más oscuros corridos hacia la cámara.
+    S.pozo = cieloGr(new T.Group()); S.pozo.position.set(0, .05, 1.3);
+    [[1.5, 0x0a0712, 0], [1.42, 0x8a5a38, 0], [1.33, 0x5e3a28, .08], [1.22, 0x36212a, .17], [1.08, 0x150b18, .29], [.9, 0x050308, .45]].forEach(([r, c, z], k) => { const m = new T.Mesh(new T.CircleGeometry(r, 48), new T.MeshBasicMaterial({ color: c })); m.rotation.x = -Math.PI / 2; m.position.set(0, .004 + k * .006, z); S.pozo.add(m); });
+    for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2, r = roca(.13 + .08 * rnd(k), k, k % 2 ? 0x9ea3ad : 0x7a6a5e, 1.12); r.position.set(Math.cos(a) * 1.52, .05, Math.sin(a) * 1.52); S.pozo.add(r); }
+    // Dos lunas en el cielo y eclipse (video 12).
+    S.lunas = cieloGr(new T.Group()); S.l1 = lunaBola(2.1); S.l2 = lunaBola(4.2, 0xfff0d2); S.brillo = halo(17, 0xcfe0ff, .5); S.lunas.add(S.brillo, S.l1, S.l2);
+    S.eclipse = cieloGr(new T.Group()); S.corona = halo(26, 0xfff0c8, .9); const sol = disco(3.4, 0xfff3b0, 1); S.tapa = lunaBola(3.6, 0x3a3f58); S.eclipse.add(S.corona, sol, S.tapa); S.eclipse.position.set(1, 13, -52);
+    S.extras = [S.pozo, S.lunas, S.eclipse, S.arboles, S.lanza, S.monte, S.hoyo, S.solCielo, S.meteoro, S.bolidos, S.arco, S.linea, S.everest, S.dinos];
     S.hemi = new T.HemisphereLight(0xffffff, 0x88aa66, .7); S.escena.add(S.hemi);
     S.sol = new T.DirectionalLight(0xffffff, .9); S.sol.position.set(-4, 8, 6); S.escena.add(S.sol);
     S.camino = camino;
@@ -973,6 +1066,46 @@
     return F;
   }
 
+  // ---------------------------------------------------------------- túnel por el centro de la Tierra
+  // Se mira hacia abajo por el hoyo: los anillos de roca pasan junto a la cámara a la velocidad de la caída.
+  const U = {};
+  function tunel(variante, local, t) {
+    const N = 22, L = 1.5;
+    if (!U.escena) {
+      U.escena = new T.Scene(); U.camara = new T.PerspectiveCamera(58, 9 / 16, .1, 80); U.escena.fog = new T.Fog(0x000000, 4, 30);
+      U.anillos = [];
+      for (let k = 0; k < N; k++) {
+        const g = new T.Group(), geo = new T.CylinderGeometry(2.7, 2.7, L * 1.02, 14, 1, true); geo.rotateX(Math.PI / 2); geo.rotateZ(rnd(k) * 6);
+        const v = geo.attributes.position; for (let i = 0; i < v.count; i++) { const f = 1 + .1 * Math.sin(Math.atan2(v.getY(i), v.getX(i)) * 5 + Math.round(v.getZ(i) / L + k) * 2); v.setXY(i, v.getX(i) * f, v.getY(i) * f); }
+        geo.computeVertexNormals(); const pared = new T.Mesh(geo, toon(0xffffff, { side: T.BackSide, flatShading: true })); g.add(pared); g.userData = { pared, rocas: [] };
+        for (let q = 0; q < 5; q++) { const a = rnd(k * 5 + q) * Math.PI * 2, r = roca(.28 + .3 * rnd(k * 7 + q), k + q, 0xffffff, 1.1); r.position.set(Math.cos(a) * 2.55, Math.sin(a) * 2.55, (rnd(q + k) - .5) * L); g.add(r); g.userData.rocas.push(r); }
+        U.escena.add(g); U.anillos.push(g);
+      }
+      U.fin = new T.Mesh(new T.CircleGeometry(3.6, 40), new T.MeshBasicMaterial({ color: 0, fog: false })); U.fin.position.z = -31; U.escena.add(U.fin);
+      U.halo = halo(9, 0xffffff, .8); U.halo.position.z = -30; U.escena.add(U.halo);
+      U.salida = new T.Group(); [[1.12, 0xffffff], [1, 0x7fd0f7]].forEach(([r, c], k) => { const m = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.z = k * .02; U.salida.add(m); });
+      for (let k = 0; k < 4; k++) { const b = new T.Mesh(new T.CircleGeometry(.2, 20), new T.MeshBasicMaterial({ color: 0xffffff, fog: false })); b.position.set(-.35 + k * .2, .15 + (k % 2) * .1, .05); U.salida.add(b); }
+      U.salida.position.z = -28; U.escena.add(U.salida);
+      // Bala que se queda atrás.
+      U.bala = new T.Group(); const laton = toon(0xc08a1e), cu = conContorno(new T.Mesh(new T.CylinderGeometry(.16, .16, .5, 18), laton), 1.12), pu = conContorno(new T.Mesh(new T.ConeGeometry(.16, .34, 18), toon(0xa8502a)), 1.12); pu.position.y = .42; U.bala.add(cu, pu); U.bala.rotation.set(-.55, 0, 2.55); U.bala.scale.setScalar(1.25); U.escena.add(U.bala);
+      U.hemi = new T.HemisphereLight(0xffffff, 0xcfa890, .75); U.escena.add(U.hemi); const d = new T.DirectionalLight(0xffffff, .8); d.position.set(-1, 2, 4); U.escena.add(d);
+    }
+    // [paredes, rocas, fondo, velocidad]
+    const E = { tunel_roca: [[0x9a6b42, 0x7d5333, 0xb58452], 0x8f8076, 0x120a10, 9], tunel_rapido: [[0x8a5638, 0x6b3f2c, 0xa8663c], 0x7a6a66, 0x3a1410, 20], tunel_lava: [[0xd9481f, 0xb8351a, 0xf26a21], 0x5a2a20, 0xffb03a, 17],
+      tunel_centro: [[0xffb02e, 0xf28a1f, 0xffc95a], 0xe0741f, 0xfff3b0, 1.2], tunel_cero: [[0xffb02e, 0xf28a1f, 0xffc95a], 0xe0741f, 0xfff3b0, .5], tunel_veloz: [[0xf2801f, 0xd9581f, 0xffa52e], 0x8a3a20, 0xffe08a, 34],
+      tunel_frena: [[0x8a5638, 0x6b3f2c, 0xa8663c], 0x7a6a66, 0x1a0c12, 14], tunel_salida: [[0x9a6b42, 0x7d5333, 0xb58452], 0x8f8076, 0x2a1a1a, 8] }[variante];
+    const frena = variante === 'tunel_frena', sale = variante === 'tunel_salida', av = frena ? 14 * (local - Math.min(local, 3.4) ** 2 / 7.4) : E[3] * local;
+    U.anillos.forEach((g, k) => {
+      const z = ((k * L - av) % (N * L) + N * L) % (N * L); g.position.z = 1.5 - z; g.userData.pared.material.color.set(E[0][k % 3]); g.userData.rocas.forEach((r) => { r.material.color.set(E[1]); });
+    });
+    U.escena.fog.color.set(E[2]); U.escena.background = new T.Color(E[2]); U.fin.material.color.set(E[2]);
+    const caliente = ['tunel_lava', 'tunel_centro', 'tunel_cero', 'tunel_veloz'].includes(variante); U.halo.visible = caliente; U.halo.scale.setScalar(13 + Math.sin(t * 6));
+    U.salida.visible = sale || frena; U.salida.scale.setScalar(sale ? 1.6 + 4.6 * easeIn(local / 2.2) : .7 + .25 * local);
+    U.bala.visible = variante === 'tunel_rapido'; U.bala.position.set(.66, .78 + .04 * Math.sin(t * 30), -3.9 + 3.4 * easeIn((local - 1.3) / 1.6));
+    const vib = E[3] > 15 ? Math.sin(t * 50) * .025 : 0; U.camara.position.set(vib, vib * .6, 0); U.camara.rotation.set(0, 0, Math.sin(t * .5) * .12 + (E[3] > 15 ? local * .12 : 0));
+    return U;
+  }
+
   function superficie(variante, local, t) {
     if (!S.escena) crearSuperficie();
     let empuje = 0;  // 0 = quieto, 1 = todo sale volando hacia la derecha
@@ -981,7 +1114,7 @@
     const flota = variante === 'superficie_flota', cae = variante === 'superficie_cae', sismo = variante === 'superficie_tiembla';
     const torre = variante === 'superficie_torre', agua = variante === 'superficie_inundada';
     // Paleta: día normal, calor sin fin, hielo, noche sin Luna.
-    const modo = variante === 'superficie_congelada' ? 'congelado' : variante === 'superficie_hoyo' || (variante === 'superficie_apagon' && local > .55) ? 'noche' : variante === 'superficie_calor' ? 'calor' : variante === 'superficie_hielo' ? 'hielo' : ['superficie_noche', 'superficie_anillos_noche', 'superficie_bolidos'].includes(variante) ? 'noche' : variante === 'superficie_fuego' ? 'fuego' : variante === 'superficie_ceniza' ? 'ceniza' : 'dia';
+    const modo = variante === 'superficie_eclipse' && local > 1.15 ? 'noche' : variante === 'superficie_congelada' ? 'congelado' : variante === 'superficie_hoyo' || (variante === 'superficie_apagon' && local > .55) ? 'noche' : variante === 'superficie_calor' ? 'calor' : variante === 'superficie_hielo' ? 'hielo' : ['superficie_dos_lunas', 'superficie_lunas_brillo', 'superficie_noche', 'superficie_anillos_noche', 'superficie_bolidos'].includes(variante) ? 'noche' : variante === 'superficie_fuego' ? 'fuego' : variante === 'superficie_ceniza' ? 'ceniza' : 'dia';
     S.escena.background = S.cielos[modo];
     S.suelo.material.color.set(modo === 'calor' ? 0xd9b25a : modo === 'hielo' ? 0xeaf4ff : modo === 'noche' ? 0x2f5a3a : 0x7cc85a);
     S.camino.material.color.set(modo === 'hielo' ? 0xc8d6e6 : modo === 'noche' ? 0x24262e : modo === 'calor' ? 0x6a5544 : 0x50535e);
@@ -1056,6 +1189,18 @@
       S.humo.children.forEach((m, i) => { const q = (local * (.4 + .3 * rnd(i * 5)) + rnd(i * 3)) % 1, l = i % 2 ? 1 : -1; m.visible = local > .2 + (1 - q) * .1 && local * .8 > q; m.position.set(.5 + l * (.4 + q * 4.6), 1.9 + q * .9 * rnd(i * 7), 1 + rnd(i * 11) * 1.4); m.scale.setScalar(.5 + q * 1.1); m.rotation.set(t + i, i, 0); });
     }
     if (variante === 'superficie_hoyo') { S.hoyo.visible = true; S.hoyo.userData.arco.lookAt(S.camara.position); S.hoyo.userData.disco.rotation.z = t * 1.2; S.hemi.intensity = .5; S.sol.intensity = .4; S.sol.color.set(0xffb070); }
+    const pozo = variante === 'superficie_pozo', lunas = variante === 'superficie_dos_lunas' || variante === 'superficie_lunas_brillo', eclipse = variante === 'superficie_eclipse';
+    if (pozo) S.pozo.visible = true;
+    if (lunas) {
+      // La nueva se ve el doble de ancha; con el brillo se apagan las estrellas y se aclara la calle.
+      const b = variante === 'superficie_lunas_brillo', f = b ? ease(local / 1.6) : 0, g = b ? 1 : .5 + .5 * ease((local - .2) / .7); S.lunas.visible = true;
+      S.l1.position.set(-6.8, 11.4, -46); S.l2.position.set(4.4, 11.6, -46); S.l2.scale.setScalar(g); S.l1.rotation.y = t * .1; S.l2.rotation.y = -t * .1; S.brillo.position.set(4.4, 11.6, -51); S.brillo.scale.setScalar(17 + 9 * f); S.brillo.material.opacity = .4 + .4 * f;
+      S.estrellas.material.opacity = 1 - .95 * f; S.hemi.intensity = .34 + .36 * f; S.sol.intensity = .2 + .45 * f; S.sol.color.set(0xcfe0ff);
+    }
+    if (eclipse) {
+      S.eclipse.visible = true; const f = ease(local / 1.4), o = f > .93; S.tapa.position.set(9 * (1 - f), 3 * (1 - f), .8); S.corona.scale.setScalar(o ? 21 + Math.sin(t * 5) : 13); S.corona.position.z = -1;
+      if (o) { S.hemi.intensity = .4; S.sol.intensity = .25; S.sol.color.set(0xffd9a0); }
+    }
     if (dinos) {
       S.dinos.visible = true;
       S.dinos.children.forEach((d, i) => { d.position.y = Math.abs(Math.sin(t * 3 + i * 1.3)) * .07; d.userData.cab.rotation.z = Math.sin(t * 2.2 + i) * .14 + .1; });
@@ -1138,6 +1283,8 @@
     S.camara.position.set(temblor, 1.35 + temblor, 7.2 - local * .25);
     if (lanza || monte) { S.camara.position.y = 2.2; if (lanza) S.camara.position.x += Math.sin(t * 50) * .03; S.camara.lookAt(0, 4.3, -9); }
     else if (variante === 'superficie_hoyo') S.camara.lookAt(0, 2.1, -4);
+    else if (pozo) { S.camara.position.set(0, 3.1, 7.4 - local * .1); S.camara.lookAt(0, .9, -1.5); S.cosas.forEach((o) => { if (o.children.length === 7) o.visible = false; }); }
+    else if (lunas || eclipse) S.camara.lookAt(0, 1.9, -4);
     else if (everest) { S.camara.position.y = 2.2; S.camara.lookAt(0, 4.1, -9); }
     else if (meteoro || variante.includes('anillos') || variante === 'superficie_linea' || variante === 'superficie_bolidos') S.camara.lookAt(0, 1.9, -4);
     else if (torre) { S.camara.position.y = 2.2; S.camara.lookAt(0, 4.3, -9); }
@@ -1155,7 +1302,8 @@
       'planeta_anillos', 'planeta_anillos_sombra', 'planeta_asteroide', 'planeta_impacto', 'planeta_crater', 'planeta_ceniza', 'planeta_rompe',
       'superficie_meteoro', 'superficie_fuego', 'superficie_bolidos', 'superficie_ceniza', 'superficie_anillos', 'superficie_anillos_noche',
       'superficie_linea', 'superficie_everest', 'superficie_dino', 'playa_tsunami',
-      'planeta_doble', 'planeta_grande', 'planeta_cohete', 'planeta_sol', 'planeta_colapso', 'planeta_luz', 'planeta_luna_oscura', 'planeta_succion', 'planeta_balanza', 'planeta_orbita', 'planeta_congela', 'superficie_cohete', 'superficie_montana', 'superficie_montana_alta', 'superficie_montana_baja', 'superficie_pesada', 'superficie_apagon', 'superficie_congelada', 'superficie_hoyo', 'playa_congela', 'fondo_marino'],
+      'planeta_doble', 'planeta_grande', 'planeta_cohete', 'planeta_sol', 'planeta_colapso', 'planeta_luz', 'planeta_luna_oscura', 'planeta_succion', 'planeta_balanza', 'planeta_orbita', 'planeta_congela', 'superficie_cohete', 'superficie_montana', 'superficie_montana_alta', 'superficie_montana_baja', 'superficie_pesada', 'superficie_apagon', 'superficie_congelada', 'superficie_hoyo', 'playa_congela', 'fondo_marino',
+      'planeta_tunel', 'planeta_tunel_centro', 'planeta_tunel_sale', 'planeta_tunel_vaiven', 'planeta_tunel_total', 'planeta_rasguno', 'superficie_pozo', 'tunel_roca', 'tunel_rapido', 'tunel_lava', 'tunel_centro', 'tunel_cero', 'tunel_veloz', 'tunel_frena', 'tunel_salida', 'planeta_dos_lunas', 'planeta_marea', 'planeta_estira', 'planeta_lunas_alejan', 'planeta_lunas_choque', 'planeta_hermana', 'planeta_hermana_choque', 'planeta_cicatriz', 'superficie_dos_lunas', 'superficie_lunas_brillo', 'superficie_eclipse'],
     // Dibuja el escenario en el contexto 2D (ocupa todo el cuadro).
     dibujar(ctx, lugar, t, local, W, H, opciones = {}) {
       if (!renderer || ancho !== W || alto !== H) {
@@ -1167,19 +1315,25 @@
         if (S.camara) S.camara.aspect = W / H;
       }
       S.arranque = opciones.arranque; P.arranque = opciones.arranque;
-      const m = lugar.startsWith('planeta') ? planeta(lugar, local, t) : lugar.startsWith('playa') ? playa(lugar, local, t) : lugar === 'fondo_marino' ? fondoMarino(lugar, local, t) : superficie(lugar, local, t);
+      const m = lugar.startsWith('planeta') ? planeta(lugar, local, t) : lugar.startsWith('playa') ? playa(lugar, local, t) : lugar === 'fondo_marino' ? fondoMarino(lugar, local, t) : lugar.startsWith('tunel') ? tunel(lugar, local, t) : superficie(lugar, local, t);
       m.camara.aspect = W / H; m.camara.updateProjectionMatrix();
       renderer.render(m.escena, m.camara);
       ctx.drawImage(renderer.domElement, 0, 0, W, H);
       // Dónde queda la cima del planeta en pantalla: ahí se para el personaje.
       if (lugar.startsWith('planeta')) {
         // Cima vista desde la cámara (no la del eje inclinado): centro + "arriba" de la cámara.
-        const c3 = new T.Vector3().setFromMatrixPosition(P.tierra.matrixWorld), radio = P.corte.visible ? P.corte.scale.x : P.tierra.scale.x;
+        const c3 = new T.Vector3().setFromMatrixPosition(P.tierra.matrixWorld), radio = P.corte.visible ? P.corte.scale.x : P.tierra.scale.y;
         const arriba = new T.Vector3(0, 1, 0).applyQuaternion(P.camara.quaternion).multiplyScalar(1.06 * radio);
         const tope = c3.clone().add(arriba).project(P.camara);
         const centro = c3.clone().project(P.camara);
         this.ancla = { x: (tope.x + 1) / 2 * W, y: (1 - tope.y) / 2 * H, cx: (centro.x + 1) / 2 * W, cy: (1 - centro.y) / 2 * H, s: lugar === 'planeta_orbita' ? .42 : .6 };
+        if (P.media.visible && P.viajero != null) {
+          // Dentro del túnel: el ancla sigue al personaje (son sus pies).
+          const v = new T.Vector3(0, P.viajero - .27, .05).applyMatrix4(P.media.matrixWorld).project(P.camara); this.ancla.x = (v.x + 1) / 2 * W; this.ancla.y = (1 - v.y) / 2 * H; this.ancla.s = .6;
+        }
       } else this.ancla = null;
+      this.pozo = null;
+      if (S.pozo && S.pozo.visible && lugar === 'superficie_pozo') { const v = new T.Vector3(0, 0, S.pozo.position.z + 1.28).project(S.camara); this.pozo = { y: (1 - v.y) / 2 * H }; }
       return this.ancla;
     },
   };

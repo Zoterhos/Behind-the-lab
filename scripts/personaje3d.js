@@ -389,7 +389,7 @@
       renderer.render(escena, camara);
       // Sombra en el piso.
       c.save(); c.translate(cx, cy); c.scale(escala, escala);
-      if (op.sombra !== false) { c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(0, 0, 70, 14, 0, 0, Math.PI * 2); c.fill(); }
+      if (op.sombra !== false && !window.__sinSombra) { c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(0, 0, 70, 14, 0, 0, Math.PI * 2); c.fill(); }
       const k = 100 / UNIDAD;   // px del lienzo → unidades del dibujo 2D
       c.drawImage(lienzo, -ANCHO / 2 * k, -(ALTO - PIES * UNIDAD) * k, ANCHO * k, ALTO * k);
       c.restore();

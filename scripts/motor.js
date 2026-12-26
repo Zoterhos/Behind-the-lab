@@ -381,6 +381,28 @@
       // Destello al colapsar el Sol.
       ctx.fillStyle = `rgba(255,240,200,${Math.max(0, .85 * (1 - (local - 1.3) / .6))})`; ctx.fillRect(-W, -H, W * 3, H * 3);
     }
+    if (['tunel_rapido', 'tunel_veloz', 'tunel_lava'].includes(plano.lugar)) {
+      // Rayas de velocidad que salen del centro.
+      ctx.save(); ctx.translate(W / 2, H * .5); ctx.lineCap = 'round';
+      for (let k = 0; k < 46; k++) {
+        const f = (t * (1.6 + rnd(k)) + rnd(k * 5)) % 1, a = rnd(k * 3) * Math.PI * 2, r = 220 + 1000 * f * f;
+        ctx.strokeStyle = `rgba(255,255,255,${.75 * f})`; ctx.lineWidth = 3 + 7 * f; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * r * 1.25, Math.sin(a) * r * 1.25); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (plano.lugar === 'tunel_centro' || plano.lugar === 'tunel_cero') {
+      // Flechas que tiran hacia todos lados; en "cero" se encogen y desaparecen.
+      const f = plano.lugar === 'tunel_cero' ? Math.max(0, 1 - ease((local - .1) / .8)) : ease(local / .5);
+      for (let k = 0; k < 8 && f > .02; k++) {
+        const a = k / 8 * Math.PI * 2 + .39, r = 345 + 28 * Math.sin(t * 9 + k);
+        ctx.save(); ctx.translate(W / 2 + Math.cos(a) * r, H * .655 + Math.sin(a) * r * 1.1); ctx.rotate(a); ctx.scale(f, f);
+        ctx.beginPath(); ctx.moveTo(-70, -24); ctx.lineTo(20, -24); ctx.lineTo(20, -62); ctx.lineTo(95, 0); ctx.lineTo(20, 62); ctx.lineTo(20, 24); ctx.lineTo(-70, 24); ctx.closePath();
+        ctx.fillStyle = '#38E1FF'; ctx.fill(); ctx.lineWidth = 12; ctx.lineJoin = 'round'; ctx.strokeStyle = TINTA; ctx.stroke(); ctx.restore();
+      }
+    }
+    if (plano.lugar === 'planeta_lunas_choque' && local > 2.05 && local < 2.7) {
+      ctx.fillStyle = `rgba(255,245,215,${Math.max(0, .95 * (1 - (local - 2.05) / .65))})`; ctx.fillRect(-W, -H, W * 3, H * 3);
+    }
     if (plano.lugar === 'fondo_marino') burbujas(W * .2, H * .95, t, 1), burbujas(W * .82, H * .9, t, 2);
     if (plano.lugar === 'planeta_impacto' && local > .3 && local < 1.1) {
       // Destello del choque.
@@ -463,7 +485,16 @@
       const giro = nombre === 'flota' ? Math.sin(t * .9) * .22 : local < .7 ? .5 * (1 - local / .7) : 0;
       const plasta = nombre === 'cae' && local >= .7 ? 1 - .28 * Math.exp(-(local - .7) * 5) * Math.cos((local - .7) * 18) : 1;
       ctx.save(); ctx.translate(px, py - alto - 200 * s); ctx.rotate(giro); ctx.translate(0, 200 * s); ctx.scale(2 - plasta, plasta);
-      window.__pose3d = nombre === 'flota' || local < .7 ? 'vuela' : null; drawCharacter(ch, 0, 0, s, true); window.__pose3d = null; ctx.restore();
+      window.__pose3d = nombre === 'flota' || local < .7 ? 'vuela' : null; window.__sinSombra = plano.lugar.startsWith('tunel'); drawCharacter(ch, 0, 0, s, true); window.__pose3d = null; window.__sinSombra = false; ctx.restore();
+      return;
+    }
+    if (['asoma', 'brota', 'hunde'].includes(nombre)) {
+      // En el pozo: "asoma" se agarra al borde y patalea, "brota" sale disparado, "hunde" se resbala y desaparece.
+      const borde = (window.MUNDO3D && MUNDO3D.pozo ? MUNDO3D.pozo.y : H * .86) - 6, alto = 400 * s;
+      const saca = nombre === 'brota' ? -.1 + 1.35 * Math.sin(Math.min(local / 1.5, 1) * Math.PI * .62) : nombre === 'hunde' ? .62 - .6 * Math.pow(Math.max(0, local - .55), 2) : .62 + .05 * Math.sin(t * 9);
+      ctx.save(); ctx.beginPath(); ctx.rect(-W, -H, W * 3, H + borde); ctx.clip();
+      ctx.translate(px + Math.sin(t * 11) * 8, borde + alto * (1 - saca)); ctx.rotate(Math.sin(t * 7) * .04);
+      window.__pose3d = nombre === 'asoma' ? 'agarra' : 'vuela'; drawCharacter(ch, 0, 0, s, true); window.__pose3d = null; ctx.restore();
       return;
     }
     if (nombre === 'carga') {
@@ -959,7 +990,8 @@
     if (['planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre',
       'planeta_anillos', 'planeta_anillos_sombra', 'planeta_asteroide', 'planeta_impacto', 'planeta_crater', 'planeta_ceniza', 'planeta_rompe',
       'superficie_meteoro', 'superficie_everest', 'superficie_anillos', 'superficie_anillos_noche', 'superficie_linea', 'superficie_bolidos', 'superficie_dino', 'playa_tsunami',
-      'planeta_doble', 'planeta_cohete', 'planeta_sol', 'planeta_colapso', 'planeta_luz', 'planeta_luna_oscura', 'planeta_succion', 'planeta_balanza', 'planeta_orbita', 'planeta_congela', 'superficie_cohete', 'superficie_pesada', 'superficie_montana', 'superficie_montana_alta', 'superficie_montana_baja', 'superficie_hoyo', 'playa_congela', 'fondo_marino'].includes(plano.lugar)) {
+      'planeta_doble', 'planeta_cohete', 'planeta_sol', 'planeta_colapso', 'planeta_luz', 'planeta_luna_oscura', 'planeta_succion', 'planeta_balanza', 'planeta_orbita', 'planeta_congela', 'superficie_cohete', 'superficie_pesada', 'superficie_montana', 'superficie_montana_alta', 'superficie_montana_baja', 'superficie_hoyo', 'playa_congela', 'fondo_marino',
+      'planeta_tunel', 'planeta_tunel_centro', 'planeta_tunel_sale', 'planeta_tunel_vaiven', 'planeta_tunel_total', 'planeta_rasguno', 'superficie_pozo', 'planeta_dos_lunas', 'planeta_marea', 'planeta_estira', 'planeta_lunas_alejan', 'planeta_lunas_choque', 'planeta_hermana', 'planeta_hermana_choque', 'planeta_cicatriz', 'superficie_dos_lunas', 'superficie_lunas_brillo', 'superficie_eclipse'].includes(plano.lugar)) {
       return { z: 1 + .1 * suave(local / dur), fx: W / 2, fy: H * .55, cx: W / 2, cy: H * .55, p: 0 };
     }
     if (plano.lugar.startsWith('planeta')) {
