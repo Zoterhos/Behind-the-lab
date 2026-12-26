@@ -2,16 +2,18 @@
 
 - Video: video-13
 - Escenas: 8 (de entrada/video-13.md)
-- Tiempos: de w.json
+- Tiempos: alineación forzada (MMS) del texto del guion
+- Control cruzado: Whisper: 59 palabras oídas
 - Palabras del guion: 59
 - Cuadradas con el audio: 59 (100 %)
-- Pausas reales en el mp3: 9
+- Pausas reales en el mp3: 13
 - Bloques: 10
 - Duración del audio: 29.00 s
-- Fin del último bloque: 28.97 s
+- Fin del último bloque: 28.93 s
 - Desfase máximo inicio de bloque / voz: 0.03 s
 - Miniatura: TOO / CLOSE
-- Tiempos por paso: escenas 0 s, subtítulos 0 s, metadatos y miniaturas 0 s
+- Reto: luna
+- Tiempos por paso: escenas 0 s, subtítulos 10 s, metadatos y miniaturas 13 s, render del reto 531 s
 
 ## Errores (0)
 
