@@ -13,7 +13,7 @@
 - Desfase máximo inicio de bloque / voz: 0.03 s
 - Miniatura: TOO / CLOSE
 - Reto: luna
-- Tiempos por paso: escenas 0 s, subtítulos 10 s, metadatos y miniaturas 13 s, render del reto 531 s
+- Tiempos por paso: escenas 0 s, subtítulos 16 s, metadatos y miniaturas 15 s, render del reto 820 s
 
 ## Errores (0)
 
