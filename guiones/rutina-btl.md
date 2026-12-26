@@ -79,3 +79,5 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
   montaje con generar_video.construir_montaje) y corregir ahí tamaños y objetos que tapen la cara o los subtítulos.
 - 25-dic: los dos videos se renderizaron en 18 min. En escenas de planeta conviene bajar el encuadre (`mira` en mundo3d.js) para
   que el subtítulo no tape al personaje; los objetos del cielo (Sol, agujero negro, Luna) van entre el 25 % y el 45 % del alto.
+- 26-dic: render de los dos en 18 min. Colores de objetos 3D en escenas de planeta: usar tonos medios, los claros salen quemados a blanco.
+  La tarjeta de dato va al 88 % del alto: que el personaje no termine ahí.
