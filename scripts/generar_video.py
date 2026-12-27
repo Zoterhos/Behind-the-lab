@@ -140,6 +140,7 @@ class Escena:
     objetos: list[dict] = field(default_factory=list)  # "> movil: ..." dentro del texto
     transicion: str | None = None  # "~ persiana" en la cabecera: transición de entrada
     destacados: list[dict] = field(default_factory=list)  # "* TEXTO" dentro del texto
+    camara: str | None = None  # "% rapida" / "% lenta" en la cabecera; sin ella, según el ánimo de la escena
     fin: float = 0.0
     palabras: list[dict] = field(default_factory=list)
 
@@ -254,6 +255,11 @@ def leer_guion(ruta: Path) -> tuple[dict, list[Escena]]:
             if not transicion:
                 sys.exit(f"Transición desconocida: '{m_tr.group(1)}'. Opciones: {', '.join(TRANSICIONES_ALIAS)}")
             cabecera = re.sub(r"~\s*\S+", "", cabecera)
+        camara = None
+        m_cam = re.search(r"%\s*(lenta|rapida)\b", _sin_tildes(cabecera))
+        if m_cam:
+            camara = m_cam.group(1)
+            cabecera = re.sub(r"%\s*(lenta|r[aá]pida)\b", "", cabecera, flags=re.I)
         sello = None
         if "!" in cabecera:
             cabecera, sello = cabecera.split("!", 1)
@@ -283,7 +289,7 @@ def leer_guion(ruta: Path) -> tuple[dict, list[Escena]]:
                             "desde": cifras[0] if cifras else None,
                             "valor": cifras[1] if cifras else None, "pos": palabras_antes})
         escenas.append(Escena(_leer_personajes(cabecera), "\n".join(texto).strip(), inicio, sello, lugar,
-                              objetos, transicion, destacados))
+                              objetos, transicion, destacados, camara))
     if not escenas:
         escenas.append(Escena([(i, "neutral", None, None) for i in TODOS], "", 0.0))
     return meta, escenas
@@ -511,7 +517,7 @@ def construir_montaje(escenas: list[Escena], palabras: list[dict], bloques: list
             else:  # primer plano de uno del grupo: en su propio escenario
                 lugar = CASA[e.personajes[foco % len(e.personajes)][0]]
             planos.append({
-                "lugar": lugar, "escena_inicio": e.inicio,
+                "lugar": lugar, "camara": e.camara, "escena_inicio": e.inicio,
                 "inicio": ini, "fin": fin, "mood": e.mood,
                 "personajes": [dict(f, accion=f["fija"] or AUTO[f["mood"]][(n_plano + k) % len(AUTO[f["mood"]])])
                                for k, f in enumerate(figuras)],

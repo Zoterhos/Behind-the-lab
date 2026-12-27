@@ -76,6 +76,23 @@ Una sola situación que empeora por niveles, con marcador en pantalla. Ejemplo c
 - No repetir la misma escalada: cambiar escenario, objeto, unidad y desenlace. No copiar videos de otros canales.
 - Volumen: pipeline.py y retos/render.py ya entregan cerca de -14 LUFS (antes salía a -24,5).
 
+## Enganche, cámara y profundidad (27-dic, pedido por MIKE; manda sobre lo anterior)
+- **Duelo con pregunta fija** (el LARGO de cada día). En la cabecera del .txt y del .md: `pregunta: "Who wins: Mars or Venus?"`
+  (máx. ~28 caracteres; lo de antes de ":" sale en cian). Queda arriba todo el video. Cambiar la fórmula cada día
+  ("Who survives:", "Which is worse:", "Where would you live:"...).
+  - Segundo 0: los dos rivales ya están en problemas. Nada de presentarlos.
+  - 3 pruebas que suben; la ventaja cambia de lado en cada una. Se ve cómo lo resuelve cada uno, no se explica.
+  - Giro final: parece que gana uno y algo lo cambia. No decir quién gana: cerrar con la pregunta para que se discuta.
+  - Con ciencia correcta, personajes propios (Orion y Lyra) y sin copiar videos de otros canales.
+- **La cámara nunca se queda quieta.** El motor ya mueve siempre el cuadro: lento en `normal`, medio en `euforia`, rápido en `panico`.
+  Si el guion pide otra cosa, `% lenta` o `% rapida` en la cabecera de la escena (p. ej. `## lyra: normal % rapida [venus]`).
+  Alternar: lenta para asombro o escala, rápida para peligro, caída o persecución.
+- **Siempre algo delante, en medio y atrás.** Lo de delante lo pone el motor (`delante()` en motor.js: rocas, hojas, nubes, hielo...
+  desenfocadas en los bordes, según el lugar). Al crear un escenario en mundo3d.js: algo grande atrás (montaña, planeta, ciudad),
+  algo a media distancia que cuente la escena, y comprobar que `tipoDelante` le da un primer término que encaje.
+- **En los retos** (`scripts/retos/*.js`, que no usan motor.js) hay que dibujarlo a mano: cámara siempre en movimiento y tres
+  planos de profundidad en cada nivel. El título fijo no va en los retos: ya llevan marcador de nivel.
+
 ## Temas usados
 - What If Earth Stopped Spinning? (video-03)
 - What If the Moon Disappeared Tonight? (video-04)
