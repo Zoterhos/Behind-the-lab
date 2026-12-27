@@ -497,6 +497,22 @@
       window.__pose3d = nombre === 'asoma' ? 'agarra' : 'vuela'; drawCharacter(ch, 0, 0, s, true); window.__pose3d = null; ctx.restore();
       return;
     }
+    if (nombre === 'aplasta') {
+      // La presión lo prensa a tirones: cada vez más bajo y más ancho.
+      const f = ease((local - .15) / 1.1), q = 1 - .34 * f + .035 * Math.sin(t * 26) * f;
+      ctx.save(); ctx.translate(px + Math.sin(t * 60) * 5, py); ctx.scale(1 + (1 - q) * .75, q); drawCharacter(ch, 0, 0, s, true); ctx.restore();
+      return;
+    }
+    if (nombre === 'hierve') {
+      // El agua de los ojos hierve: burbujas y vapor que salen de la cara.
+      ctx.save(); ctx.translate(Math.sin(t * 60) * 4, 0); drawCharacter(ch, px, py, s, true); ctx.restore();
+      for (let k = 0; k < 34; k++) {
+        const f = (t * (.7 + .5 * rnd(k)) + rnd(k * 3)) % 1, l = k % 2 ? 1 : -1, x = px + l * (20 + 26 * f * rnd(k * 5)) * s + Math.sin(t * 6 + k) * 5 * s, y = py - 342 * s - f * 105 * s, r = (3 + 8 * rnd(k * 7)) * s * Math.sin(Math.min(1, f * 1.4) * Math.PI * .9 + .1);
+        if (r <= .5) continue; ctx.globalAlpha = 1 - f * .6; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(170,228,255,.75)'; ctx.fill(); ctx.lineWidth = 2.2 * s; ctx.strokeStyle = '#eefaff'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x - r * .3, y - r * .3, r * .25, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.globalAlpha = 1;
+      }
+      return;
+    }
     if (nombre === 'carga') {
       // El doble de peso: camina encorvado con otro igual a él sentado en los hombros.
       const paso = Math.abs(Math.sin(t * 6)), hunde = .9 - .05 * paso;
@@ -987,7 +1003,7 @@
     const dur = plano.fin - plano.inicio, k = TL.planos.indexOf(plano);
     const fino = (x) => Math.min(Math.max(x, 0), 1), suave = (x) => { x = fino(x); return x * x * (3 - 2 * x); };
     // Escenarios que se cuentan en plano abierto: acercamiento lento, sin salto a la cara.
-    if (['planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre',
+    if (['venus_horno', 'venus_presion', 'venus_acido', 'venus_sonda', 'venus_sube', 'venus_nubes', 'venus_ciudad', 'marte3d_polvo', 'marte3d_rover', 'marte3d_cueva', 'planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre',
       'planeta_anillos', 'planeta_anillos_sombra', 'planeta_asteroide', 'planeta_impacto', 'planeta_crater', 'planeta_ceniza', 'planeta_rompe',
       'superficie_meteoro', 'superficie_everest', 'superficie_anillos', 'superficie_anillos_noche', 'superficie_linea', 'superficie_bolidos', 'superficie_dino', 'playa_tsunami',
       'planeta_doble', 'planeta_cohete', 'planeta_sol', 'planeta_colapso', 'planeta_luz', 'planeta_luna_oscura', 'planeta_succion', 'planeta_balanza', 'planeta_orbita', 'planeta_congela', 'superficie_cohete', 'superficie_pesada', 'superficie_montana', 'superficie_montana_alta', 'superficie_montana_baja', 'superficie_hoyo', 'playa_congela', 'fondo_marino',
@@ -1003,7 +1019,7 @@
     }
     const acc = (plano.personajes[0] || {}).accion;
     const fx = W / 2, cara = H * .965 - 700, torso = H * .965 - 520;
-    if (['vuela', 'agarra', 'flota', 'cae', 'nada', 'carga', 'desmaya'].includes(acc) || dur < 1.5) return { z: 1 + .06 * local, fx, fy: H * .55, cx: fx, cy: H * .55, p: 0 };
+    if (['vuela', 'agarra', 'flota', 'cae', 'nada', 'carga', 'desmaya', 'aplasta'].includes(acc) || dur < 1.5) return { z: 1 + .06 * local, fx, fy: H * .55, cx: fx, cy: H * .55, p: 0 };
     const inicio = Math.min(dur * .38, 1.1), p = suave((local - inicio) / .26);
     const fy = k % 2 ? torso : cara, zmax = k % 2 ? 1.45 : 1.85;
     return { z: 1 + (zmax - 1) * p + .03 * local, fx, fy, cx: fx, cy: fy + (H * .6 - fy) * p, p };

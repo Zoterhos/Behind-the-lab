@@ -61,7 +61,8 @@ LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "planeta_gira", 
               "planeta_luz", "planeta_luna_oscura", "planeta_succion", "planeta_balanza", "planeta_orbita",
               "planeta_congela", "superficie_cohete", "superficie_montana", "superficie_montana_alta", "superficie_montana_baja", "superficie_pesada", "superficie_apagon",
               "superficie_congelada", "superficie_hoyo", "playa_congela", "fondo_marino",
-              "planeta_tunel", "planeta_tunel_centro", "planeta_tunel_sale", "planeta_tunel_vaiven", "planeta_tunel_total", "planeta_rasguno", "superficie_pozo", "tunel_roca", "tunel_rapido", "tunel_lava", "tunel_centro", "tunel_cero", "tunel_veloz", "tunel_frena", "tunel_salida", "planeta_dos_lunas", "planeta_marea", "planeta_estira", "planeta_lunas_alejan", "planeta_lunas_choque", "planeta_hermana", "planeta_hermana_choque", "planeta_cicatriz", "superficie_dos_lunas", "superficie_lunas_brillo", "superficie_eclipse"]
+              "planeta_tunel", "planeta_tunel_centro", "planeta_tunel_sale", "planeta_tunel_vaiven", "planeta_tunel_total", "planeta_rasguno", "superficie_pozo", "tunel_roca", "tunel_rapido", "tunel_lava", "tunel_centro", "tunel_cero", "tunel_veloz", "tunel_frena", "tunel_salida", "planeta_dos_lunas", "planeta_marea", "planeta_estira", "planeta_lunas_alejan", "planeta_lunas_choque", "planeta_hermana", "planeta_hermana_choque", "planeta_cicatriz", "superficie_dos_lunas", "superficie_lunas_brillo", "superficie_eclipse",
+              "venus", "venus_aplasta", "venus_horno", "venus_presion", "venus_acido", "venus_sonda", "venus_sube", "venus_nubes", "venus_ciudad", "marte3d", "marte3d_polvo", "marte3d_frio", "marte3d_ojos", "marte3d_rover", "marte3d_cueva"]
 LUGARES += LUGARES_3D
 SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo", .25),
                 "planeta_oceanos": ("ola", .3), "planeta_luna": ("pop", .45), "playa": ("ola", .2),
@@ -74,7 +75,9 @@ SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo
                 "superficie_montana": ("crujido", .5), "playa_congela": ("crujido", .5), "planeta_cohete": ("zas", .1),
                 "planeta_dos_lunas": ("pop", .9), "planeta_lunas_choque": ("estruendo", 2.0), "planeta_hermana_choque": ("estruendo", .5),
                 "tunel_rapido": ("zas", .9), "tunel_veloz": ("zas", .1), "planeta_tunel": ("zas", .8), "planeta_marea": ("ola", .2), "superficie_inundada": ("ola", .1),
-                "planeta_estira": ("crujido", .3)}
+                "planeta_estira": ("crujido", .3),
+                "venus": ("estruendo", .05), "venus_aplasta": ("presion", .1), "venus_horno": ("crujido", 1.4), "venus_presion": ("crujido", 1.35),
+                "venus_acido": ("ola", .1), "venus_sonda": ("frenazo", 1.6), "venus_sube": ("zas", .1), "marte3d_polvo": ("estruendo", .2), "marte3d_frio": ("crujido", .3)}
 # Escenario propio de cada personaje, para sus primeros planos.
 CASA = {"0": "laboratorio", "1": "estacion", "2": "marte", "3": "observatorio",
         "4": "agujero", "5": "oceano", "6": "celula"}
@@ -83,7 +86,7 @@ ACCIONES = {"camina": "camina", "salta": "salta", "celebra": "salta", "tira": "t
             "llora": "llora", "suda": "suda", "abatido": "abatido", "tiembla": "tiembla",
             "vuela": "vuela", "agarra": "agarra", "flota": "flota", "cae": "cae",
             "nada": "nada", "patina": "patina", "carga": "carga", "desmaya": "desmaya",
-            "late": "late", "asoma": "asoma", "brota": "brota", "hunde": "hunde"}
+            "late": "late", "aplasta": "aplasta", "hierve": "hierve", "asoma": "asoma", "brota": "brota", "hunde": "hunde"}
 AUTO = {"win": ["salta", "tira", "camina"], "crash": ["tiembla", "llora", "suda", "abatido"],
         "neutral": ["camina", None]}
 OBJETOS = ["movil", "tarjeta", "billetes"]

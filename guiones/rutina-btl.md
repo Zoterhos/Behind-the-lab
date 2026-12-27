@@ -36,8 +36,12 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
   tunel_cero, tunel_veloz, tunel_frena, tunel_salida (usar con `flota`), planeta_dos_lunas, planeta_marea, planeta_estira, planeta_lunas_alejan,
   planeta_lunas_choque (choca a los 2.1 s), planeta_hermana, planeta_hermana_choque, planeta_cicatriz (cara oculta de la Luna),
   superficie_dos_lunas, superficie_lunas_brillo, superficie_eclipse.
+  Nuevos (27-dic): venus (volcanes y lava), venus_aplasta, venus_horno (plomo que se derrite), venus_presion (submarino estrujado),
+  venus_acido, venus_sonda (se inclina y humea), venus_sube, venus_nubes, venus_ciudad (dirigibles y domos), marte3d, marte3d_polvo,
+  marte3d_frio, marte3d_ojos, marte3d_rover, marte3d_cueva.
 - Moods: euforia / normal / panico, con acción explícita en el pánico (tiembla, suda, vuela, agarra, salta) para evitar la nube "abatido".
   Acciones nuevas: flota (sin gravedad), cae (se estampa, con superficie_cae), nada (agua a la cintura), patina (gira), carga (otro igual sobre los hombros), desmaya, late (corazón en el pecho),
+  aplasta (achatado por la presión), hierve (burbujas en los ojos),
   asoma / brota / hunde (en superficie_pozo: agarrado al borde, sale disparado, se resbala y cae).
 - Transiciones alternando `~ zoom`, `~ whip`, `~ corte` (gags), `~ fundido` (poco). Sin sonido de transición.
 - Extras: `* DATO` (tarjeta abajo), `> globo`, `! SELLO` en la cabecera.
@@ -84,6 +88,8 @@ Una sola situación que empeora por niveles, con marcador en pantalla. Ejemplo c
 - What If You Fell Through the Center of the Earth? (video-11)
 - What If Earth Had Two Moons? (video-12)
 - What If the Moon Kept Getting Closer? (video-13, reto por niveles)
+- What If One Wave Never Stopped Growing? (video-14, reto por niveles `ola`)
+- What If You Stepped Onto Venus With No Spacesuit? (video-15, comparación Lyra en Venus / Orion en Marte)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
@@ -96,3 +102,5 @@ Una sola situación que empeora por niveles, con marcador en pantalla. Ejemplo c
   que el subtítulo no tape al personaje; los objetos del cielo (Sol, agujero negro, Luna) van entre el 25 % y el 45 % del alto.
 - 26-dic: render de los dos en 18 min. Colores de objetos 3D en escenas de planeta: usar tonos medios, los claros salen quemados a blanco.
   La tarjeta de dato va al 88 % del alto: que el personaje no termine ahí.
+- 27-dic: reto `ola` (scripts/retos/ola.js): ola 3D hecha con ruido, casas que revientan, derrumbe, Everest y espuma. Lo que va
+  detrás del subtítulo (47 % del alto) no se ve: poner los objetos clave entre el 25 % y el 42 % o por debajo del 55 %.

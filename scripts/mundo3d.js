@@ -27,6 +27,10 @@
 // Dos lunas: planeta_dos_lunas, planeta_marea, planeta_estira, planeta_lunas_alejan, planeta_lunas_choque,
 // superficie_dos_lunas, superficie_lunas_brillo, superficie_eclipse, planeta_hermana, planeta_hermana_choque,
 // planeta_cicatriz (la cara oculta de la Luna).
+// Venus y Marte (video 15): venus (volcanes y lava), venus_aplasta (flechas de presión), venus_horno (plomo que se
+// derrite), venus_presion (submarino aplastado), venus_acido, venus_sonda (muere a los 2 s), venus_sube (sale de las
+// nubes), venus_nubes (cubierta de un dirigible), venus_ciudad; marte3d, marte3d_polvo (tormenta), marte3d_frio,
+// marte3d_ojos, marte3d_rover, marte3d_cueva.
 (() => {
   if (!window.THREE) return;
   const T = THREE;
@@ -1293,6 +1297,142 @@
     return S;
   }
 
+  // ---------------------------------------------------------------- Venus y Marte (video 15)
+  // Mismo truco que la superficie: un suelo, un cielo por variante y las piezas que se encienden según la escena.
+  const V = {};
+  function crearVecinos() {
+    V.escena = new T.Scene(); V.camara = new T.PerspectiveCamera(46, 9 / 16, .1, 160); V.escena.fog = new T.Fog(0xffffff, 14, 80);
+    V.cielos = { venus: cielo('#8a2f0c', '#ffc255'), horno: cielo('#6a1206', '#ff9a2e'), acido: cielo('#6b5a10', '#f0c648'), nubes: cielo('#3f8fd6', '#fff0c4'),
+      marte: cielo('#a4563a', '#f3cfa4'), polvo: cielo('#6e2f1a', '#c9743c'), frio: cielo('#0a0f2a', '#5f9ad2'), cueva: cielo('#0c0506', '#2a1210') };
+    const g = new T.PlaneGeometry(110, 90, 54, 44); g.rotateX(-Math.PI / 2); const v = g.attributes.position;
+    for (let i = 0; i < v.count; i++) { const x = v.getX(i), z = v.getZ(i) - 26; v.setZ(i, z); v.setY(i, (.5 * Math.sin(x * .55) * Math.cos(z * .5) + .35 * rnd(i)) * Math.min(1, Math.max(0, (Math.hypot(x, z - 3) - 2.4) / 5)) - .04); }
+    g.computeVertexNormals(); V.suelo = new T.Mesh(g, toon(0xffffff, { flatShading: true })); V.escena.add(V.suelo);
+    const gr = () => { const o = new T.Group(); V.escena.add(o); return o; }, pz = (p, geo, col, x, y, z, b = 1.06, ex = {}) => { const m = conContorno(new T.Mesh(geo, toon(col, ex)), b); m.position.set(x, y, z); p.add(m); return m; };
+    // Venus: lajas de basalto, volcanes con lava y techo de nubes amarillas.
+    V.venus = gr();
+    for (let i = 0; i < 26; i++) { const x = (rnd(i) - .5) * 16, z = 3 - rnd(i * 3) * 18; if (Math.abs(x) < 1.7 && z > -1) continue; const m = pz(V.venus, new T.CylinderGeometry(.7 + .5 * rnd(i * 5), .8 + .5 * rnd(i * 5), .22, 6), i % 2 ? 0x8a4a26 : 0x6e3a22, x, .12, z, 1.05, { flatShading: true }); m.rotation.y = i; m.scale.z = .7; }
+    V.volcanes = [[-3.4, -17, 5.6], [6.2, -26, 8]].map(([x, z, h], k) => {
+      const o = new T.Group(); o.position.set(x, 0, z); V.venus.add(o);
+      pz(o, new T.CylinderGeometry(h * .17, h * .85, h, 11), 0x57281a, 0, h / 2, 0, 1.03, { flatShading: true });
+      const b = new T.Mesh(new T.CylinderGeometry(h * .15, h * .15, .1, 11), new T.MeshBasicMaterial({ color: 0xffd060, fog: false })); b.position.y = h + .02; o.add(b);
+      for (let q = 0; q < 4; q++) { const a = .5 + q * .75, s = new T.Shape(); for (let w = 0; w <= 10; w++) s[w ? 'lineTo' : 'moveTo'](-.16 * h * .4 + Math.sin(w * 1.3 + q) * .12, -w / 10); for (let w = 10; w >= 0; w--) s.lineTo(.16 * h * .4 + Math.sin(w * 1.3 + q) * .12 + w * .01, -w / 10);
+        const m = new T.Mesh(new T.ShapeGeometry(s), new T.MeshBasicMaterial({ color: q % 2 ? 0xff7a1f : 0xffb43a, side: T.DoubleSide, fog: false })); m.scale.y = h * (q % 2 ? 1.05 : .8); const p = new T.Group(); p.rotation.y = a - Math.PI / 2 + .3; const i2 = new T.Group(); i2.position.set(0, h + .03, h * .178); i2.rotation.x = -Math.atan(.68); i2.add(m); p.add(i2); o.add(p); }
+      const hl = halo(h * 2.4, 0xff7a2a, .75); hl.position.set(0, h + .4, .4); o.add(hl);
+      const chorro = new T.Group(); o.add(chorro); for (let q = 0; q < 26; q++) chorro.add(new T.Mesh(new T.IcosahedronGeometry(.12 * h / 5 + .1 * rnd(q), 0), new T.MeshBasicMaterial({ color: [0xffe08a, 0xff8a2a, 0xff5a1f][q % 3], fog: false })));
+      const humo = new T.Group(); o.add(humo); for (let q = 0; q < 12; q++) humo.add(conContorno(new T.Mesh(new T.IcosahedronGeometry(.8, 1), toon(q % 2 ? 0x3c2622 : 0x5a3a2c, { flatShading: true })), 1.05));
+      return { h, chorro, humo };
+    });
+    V.techo = gr(); for (let i = 0; i < 60; i++) { const m = new T.Mesh(new T.SphereGeometry(1.5 + 1.4 * rnd(i), 14, 10), toon([0xf0c45a, 0xe0a63e, 0xf8dc8c][i % 3])); m.scale.y = .55; m.userData = { x: (rnd(i * 3) - .5) * 34, z: -6 - rnd(i * 7) * 30 }; m.position.y = 9.2 + rnd(i * 5) * 2 + rnd(i * 7) * 4; V.techo.add(m); }
+    V.lava = gr(); [[-1.9, -1.2, 1.1], [2.3, .4, .9], [1.6, -3.4, 1.5], [-3.2, -4.6, 1.6]].forEach(([x, z, r], k) => { [[1.12, 0x3a1410, .1], [1, 0xff5a1f, .13], [.72, 0xffa52e, .15], [.4, 0xffec9a, .17]].forEach(([f, c, y]) => { const m = new T.Mesh(new T.CircleGeometry(r * f, 9), new T.MeshBasicMaterial({ color: c, fog: false })); m.rotation.x = -Math.PI / 2; m.rotation.z = k; m.scale.y = .6; m.position.set(x, y, z); V.lava.add(m); }); });
+    // Bloque de plomo sobre una piedra: se derrite.
+    V.plomo = gr(); V.plomo.position.set(1.45, 0, -5); V.plomo.scale.setScalar(1.3); pz(V.plomo, new T.CylinderGeometry(1, 1.2, 1.9, 7), 0x6e3a22, 0, .95, 0, 1.05, { flatShading: true });
+    V.bloque = pz(V.plomo, new T.BoxGeometry(1.15, 1, .9), 0x6f7a8e, 0, 2.4, 0, 1.06, { emissive: 0x1a2230 }); V.charco = pz(V.plomo, new T.CylinderGeometry(1.02, 1.08, .12, 20), 0x566176, 0, 1.95, 0, 1.04, { emissive: 0x1a2230 });
+    V.gotas = [0, 1, 2, 3, 4].map((k) => pz(V.plomo, new T.SphereGeometry(.085, 12, 9), 0x566176, 0, 0, 0, 1.14, { emissive: 0x1a2230 }));
+    V.letras = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 200; const q = c.getContext('2d'); q.fillStyle = '#8d97a8'; q.fillRect(0, 0, 256, 200); q.font = '900 92px Montserrat, sans-serif'; q.textAlign = 'center'; q.fillStyle = '#20242e'; q.fillText('LEAD', 128, 132); const m = new T.Mesh(new T.PlaneGeometry(1.1, .92), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), fog: false })); m.position.z = .456; V.bloque.add(m); return m; })();
+    // Submarino que se aplasta.
+    V.sub = gr(); { const am = 0xffc62e, c = pz(V.sub, new T.CapsuleGeometry(.95, 2.3, 8, 22), am, 0, 0, 0, 1.05); c.rotation.z = Math.PI / 2; pz(V.sub, new T.CylinderGeometry(.4, .5, .8, 16), am, .1, 1.2, 0, 1.08); const pe = pz(V.sub, new T.CylinderGeometry(.06, .06, .8, 8), 0x3a3f4a, .1, 1.9, 0, 1.3); const p2 = pz(V.sub, new T.BoxGeometry(.4, .12, .12), 0x3a3f4a, .25, 2.28, 0, 1.2);
+      for (const x of [-1, 0, 1]) { pz(V.sub, new T.CylinderGeometry(.34, .34, .1, 20), 0x3a3f4a, x, .1, .93, 1.1).rotation.x = Math.PI / 2; const w = new T.Mesh(new T.CircleGeometry(.25, 20), new T.MeshBasicMaterial({ color: 0x9fe4ff })); w.position.set(x, .1, 1.0); V.sub.add(w); }
+      V.helice = new T.Group(); V.helice.position.set(-2.25, 0, 0); for (let k = 0; k < 4; k++) { const a = pz(V.helice, new T.BoxGeometry(.1, .75, .22), 0xd9473f, 0, 0, 0, 1.15); a.position.set(0, Math.cos(k * 1.571) * .4, Math.sin(k * 1.571) * .4); a.rotation.x = k * 1.571; } V.sub.add(V.helice); }
+    V.flechas = gr(); for (let k = 0; k < 8; k++) { const f = new T.Group(), cab = conContorno(new T.Mesh(new T.ConeGeometry(.34, .5, 4), new T.MeshBasicMaterial({ color: 0xff4d3a, fog: false })), 1.18), cu = conContorno(new T.Mesh(new T.BoxGeometry(.22, .65, .22), new T.MeshBasicMaterial({ color: 0xff4d3a, fog: false })), 1.18); cab.position.y = .3; cu.position.y = -.25; f.add(cab, cu); V.flechas.add(f); }
+    V.acido = gr(); for (let i = 0; i < 90; i++) { const m = new T.Mesh(new T.CapsuleGeometry(.045, .34, 3, 7), new T.MeshBasicMaterial({ color: i % 3 ? 0xd8ff3a : 0xf6ffb0, fog: false })); V.acido.add(m); }
+    V.vapor = gr(); for (let i = 0; i < 26; i++) { const h = halo(1.5, 0xf6ffb0, .4); V.vapor.add(h); }
+    // Sonda: esfera sobre un aro, medio derretida y echando humo.
+    V.sonda = gr(); V.sonda.position.set(1.35, 0, -7.4); V.sonda.scale.setScalar(1.5); { const s = V.sondaC = new T.Group(); V.sonda.add(s);
+      pz(s, new T.TorusGeometry(.95, .15, 10, 26), 0x9aa3b2, 0, .22, 0, 1.12).rotation.x = Math.PI / 2; for (let k = 0; k < 6; k++) { const a = k * 1.047, m = pz(s, new T.CylinderGeometry(.05, .05, 1, 6), 0x6b7280, Math.cos(a) * .66, .66, Math.sin(a) * .66, 1.3); m.rotation.set(Math.sin(a) * -.5, 0, Math.cos(a) * .5); }
+      pz(s, new T.SphereGeometry(.68, 26, 18), 0xc9ced8, 0, 1.35, 0, 1.06); pz(s, new T.CylinderGeometry(.95, .95, .1, 26), 0xd9b05a, 0, 1.95, 0, 1.06); pz(s, new T.CylinderGeometry(.3, .34, .75, 16), 0xaab2c0, 0, 2.35, 0, 1.08); V.antena = pz(s, new T.CylinderGeometry(.03, .03, .8, 6), 0x3a3f4a, .1, 3, 0, 1.4);
+      V.foco = new T.Mesh(new T.CircleGeometry(.17, 18), new T.MeshBasicMaterial({ color: 0x5dff8a })); V.foco.position.set(0, 1.4, .71); s.add(V.foco); }
+    V.humoS = gr(); for (let i = 0; i < 16; i++) V.humoS.add(conContorno(new T.Mesh(new T.IcosahedronGeometry(.42, 1), toon(i % 2 ? 0x2e2a30 : 0x4a4248, { flatShading: true })), 1.06));
+    // Marte: mesetas, rocas, tormenta de polvo, escarcha y rover.
+    V.marte = gr();
+    [[-8, -26, 5, 6.5], [7.5, -30, 6.5, 8.5], [-1.5, -40, 6, 5.5], [15, -38, 6, 6]].forEach(([x, z, r, h], k) => { pz(V.marte, new T.CylinderGeometry(r * .72, r, h, 9), 0xa8492a, x, h / 2, z, 1.02, { flatShading: true }); pz(V.marte, new T.CylinderGeometry(r * .74, r * .76, h * .13, 9), 0xd9774a, x, h * .72, z, 1.015, { flatShading: true }); });
+    for (let i = 0; i < 26; i++) { const x = (rnd(i * 2) - .5) * 15, z = 3 - rnd(i * 3) * 17; if (Math.abs(x) < 1.6 && z > -2) continue; const r = roca(.16 + .42 * rnd(i * 5), i, i % 2 ? 0xa14a2c : 0x7c3a26, 1.08); r.position.set(x, .1, z); V.marte.add(r); }
+    V.polvo = gr(); for (let i = 0; i < 110; i++) { const m = new T.Mesh(new T.IcosahedronGeometry(1.1 + 1.3 * rnd(i), 1), toon([0xb9622f, 0xa04f26, 0xd08347][i % 3], { flatShading: true })); m.userData = { x: (rnd(i * 3) - .5) * 26, y: rnd(i * 5) * 10, z: rnd(i * 7) * 5 }; V.polvo.add(m); }
+    V.solF = gr(); { const a = halo(17, 0x8fd0ff, .85), b = new T.Mesh(new T.CircleGeometry(.9, 32), new T.MeshBasicMaterial({ color: 0xf2fbff, fog: false })); b.position.z = .2; V.solF.add(a, b); V.solF.position.set(3.4, 6.2, -52); }
+    const ep = []; for (let i = 0; i < 260; i++) ep.push((rnd(i) - .5) * 70, 9 + rnd(i * 3) * 34, -60); const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.Float32BufferAttribute(ep, 3)); V.estr = new T.Points(eg, new T.PointsMaterial({ color: 0xffffff, size: .32, fog: false })); V.escena.add(V.estr);
+    V.hielos = gr(); for (let i = 0; i < 30; i++) { const m = pz(V.hielos, new T.ConeGeometry(.14 + .22 * rnd(i), .6 + 1.4 * rnd(i * 3), 5), i % 2 ? 0xd8f0ff : 0x9fd0f5, (i % 2 ? 1 : -1) * (1.5 + rnd(i * 7) * 4.6), .3, 1.6 - rnd(i * 5) * 9, 1.08, { flatShading: true }); m.rotation.set((rnd(i) - .5) * .5, i, (rnd(i * 2) - .5) * .5); }
+    V.rover = gr(); { const o = V.rover, bl = 0xf1ede4; pz(o, new T.BoxGeometry(2.1, .5, 1.4), bl, 0, 1.25, 0, 1.05); pz(o, new T.BoxGeometry(1.7, .1, 1.5), 0x3a3f4a, 0, 1.55, 0, 1.05); pz(o, new T.CylinderGeometry(.08, .1, 1.3, 8), bl, .75, 2.15, 0, 1.2); V.cabR = new T.Group(); V.cabR.position.set(.75, 2.95, 0); o.add(V.cabR); pz(V.cabR, new T.BoxGeometry(.85, .42, .42), bl, 0, 0, 0, 1.08);
+      for (const x of [-.2, .2]) { const w = new T.Mesh(new T.CircleGeometry(.15, 18), new T.MeshBasicMaterial({ color: 0x10131c })); w.position.set(x, 0, .235); const w2 = new T.Mesh(new T.CircleGeometry(.06, 12), new T.MeshBasicMaterial({ color: 0x8fe6ff })); w2.position.set(x + .04, .04, .24); V.cabR.add(w, w2); }
+      pz(o, new T.CylinderGeometry(.26, .3, .7, 10), 0x5a606c, -1.35, 1.6, 0, 1.08).rotation.z = .7; V.ruedas = []; for (const x of [-1.05, 0, 1.05]) for (const z of [-.85, .85]) { const r = pz(o, new T.CylinderGeometry(.42, .42, .3, 14), 0x2a2d36, x, .42, z, 1.07); r.rotation.x = Math.PI / 2; const e2 = new T.Mesh(new T.BoxGeometry(.1, .32, .7), toon(0x8a92a0)); r.add(e2); V.ruedas.push(r); }
+      for (const z of [-.78, .78]) pz(o, new T.BoxGeometry(2.2, .1, .08), 0x8a92a0, 0, .85, z, 1.2); }
+    // Cueva marciana: boca de roca, casita con luz y plantas.
+    V.cueva = gr(); for (let i = 0; i < 40; i++) { const a = -.25 + i / 39 * (Math.PI + .5), r = 5.1 + .8 * rnd(i), m = roca(1.25 + .7 * rnd(i * 3), i, i % 2 ? 0x8a3e26 : 0x6e2f20, 1.05); m.position.set(Math.cos(a) * r * .74, Math.sin(a) * r * 1.35 + .2, -2.2 - (i % 3) * 1.3); V.cueva.add(m); }
+    { const dm = pz(V.cueva, new T.SphereGeometry(2.3, 26, 14, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8edf4, 0, 0, -7.5, 1.03); const pu = new T.Mesh(new T.CircleGeometry(.62, 24), new T.MeshBasicMaterial({ color: 0xffdf8a, fog: false })); pu.position.set(0, .75, -5.15); V.cueva.add(pu); for (const x of [-1.25, 1.25]) { const w = new T.Mesh(new T.CircleGeometry(.32, 20), new T.MeshBasicMaterial({ color: 0xffe9b0, fog: false })); w.position.set(x, 1.3, -5.5); V.cueva.add(w); }
+      const hl = halo(11, 0xffb45a, .6); hl.position.set(0, 1.8, -8); V.cueva.add(hl); for (let i = 0; i < 9; i++) { const p = arbol(i); p.scale.setScalar(.85); p.position.set((i - 4) * .95 + (i < 4 ? -.6 : .6), 0, -4.4 + (i % 2) * .5); if (Math.abs(p.position.x) > .7) V.cueva.add(p); } }
+    // Cielo de Venus: mar de nubes, dirigibles y la cubierta donde se para el personaje.
+    V.marNubes = gr(); for (let i = 0; i < 190; i++) { const z = 3 - rnd(i * 7) * 52, m = new T.Mesh(new T.SphereGeometry(1.3 + 1.5 * rnd(i), 14, 10), toon([0xfff3cf, 0xffe2a0, 0xf7cd7c][i % 3])); m.scale.y = .6; m.userData = { x: (rnd(i * 3) - .5) * (18 + (3 - z) * 1.1), z }; m.position.y = -2.3 + rnd(i * 5) * .7 + Math.max(0, -z - 20) * .03; V.marNubes.add(m); }
+    V.cubierta = gr(); pz(V.cubierta, new T.BoxGeometry(5.4, .3, 3.6), 0xdfe5ee, 0, -.17, 1.2, 1.02); for (let k = 0; k < 9; k++) pz(V.cubierta, new T.CylinderGeometry(.035, .035, 1, 6), 0x38e1ff, -2.4 + k * .6, .5, -.5, 1.4); pz(V.cubierta, new T.BoxGeometry(5.2, .08, .08), 0xffffff, 0, 1, -.5, 1.3);
+    const dirigible = (col) => { const o = new T.Group(); const b = pz(o, new T.SphereGeometry(1, 30, 20), col, 0, 0, 0, 1.03); b.scale.set(3, 1.15, 1.15); for (let k = 0; k < 3; k++) { const f = conContorno(new T.Mesh(new T.TorusGeometry([.97, 1.12, .97][k], .05, 8, 40), toon(0xffffff)), 1.02); f.rotation.y = Math.PI / 2; f.position.x = (k - 1) * 1.25; f.scale.setScalar(1.03); o.add(f); }
+      pz(o, new T.BoxGeometry(2.1, .5, .75), 0xeef4fa, .1, -1.42, 0, 1.06); for (let k = 0; k < 5; k++) { const w = new T.Mesh(new T.PlaneGeometry(.26, .24), new T.MeshBasicMaterial({ color: 0x1d5f8a })); w.position.set(-.7 + k * .4, -1.4, .4); o.add(w); } for (const s of [-1, 1]) { const a = pz(o, new T.BoxGeometry(.9, .85, .08), 0xe2453c, -2.6, s * .75, 0, 1.08); a.rotation.z = s * -.35; } return o; };
+    V.naves = gr(); [[0xf6b23c, 1.5, 5.0, -10, 1], [0x5fc4e8, -4.6, 7.4, -22, 1.1], [0xf08a6a, 6.5, 4.6, -27, 1.05], [0xb79af0, -6.5, 3.7, -34, 1.1]].forEach(([c, x, y, z, s], k) => { const o = dirigible(c); o.scale.setScalar(s); o.userData = { x, y, z, k }; V.naves.add(o); });
+    V.domos = gr(); [[-3.9, 2.2, -16, 1.5], [4.8, 6.5, -30, 1.9]].forEach(([x, y, z, s]) => { const o = new T.Group(); o.position.set(x, y, z); o.scale.setScalar(s); o.userData = { y }; pz(o, new T.CylinderGeometry(1.7, 1, .5, 20), 0xdfe5ee, 0, 0, 0, 1.04); pz(o, new T.SphereGeometry(1.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0x9fe4ff, 0, .25, 0, 1.03, { transparent: true, opacity: .5 }); for (let k = 0; k < 7; k++) { const e = pz(o, new T.BoxGeometry(.32, .5 + .8 * rnd(k), .32), [0xffffff, 0xffd66b, 0x9fd8ef][k % 3], -.9 + k * .3, .6, (k % 2 - .5) * .5, 1.08); } V.domos.add(o); });
+    V.solV = gr(); { const a = halo(30, 0xfff2b0, .95), b = new T.Mesh(new T.CircleGeometry(2.4, 40), new T.MeshBasicMaterial({ color: 0xfffbe6, fog: false })); b.position.z = .2; V.solV.add(a, b); V.solV.position.set(-8, 17, -70); }
+    V.hemi = new T.HemisphereLight(0xffffff, 0xc08050, .7); V.sol = new T.DirectionalLight(0xffffff, .9); V.sol.position.set(-4, 8, 6); V.escena.add(V.hemi, V.sol);
+    V.grupos = [V.venus, V.techo, V.lava, V.plomo, V.sub, V.flechas, V.acido, V.vapor, V.sonda, V.humoS, V.marte, V.polvo, V.solF, V.estr, V.hielos, V.rover, V.cueva, V.marNubes, V.cubierta, V.naves, V.domos, V.solV];
+  }
+  function vecinos(variante, local, t) {
+    if (!V.escena) crearVecinos();
+    const ven = variante.startsWith('venus'), que = variante.split('_')[1] || '', alto = que === 'nubes' || que === 'ciudad' || que === 'sube';
+    V.grupos.forEach((o) => { o.visible = false; });
+    const tono = alto ? 'nubes' : ven ? (que === 'acido' ? 'acido' : que === 'horno' || que === 'aplasta' ? 'horno' : 'venus') : que === 'polvo' ? 'polvo' : que === 'frio' || que === 'ojos' ? 'frio' : que === 'cueva' ? 'cueva' : 'marte';
+    const C = { nubes: [0xffffff, 0xfff0c4, 0xffffff, .85, .85], venus: [0x9a5228, 0xf0a040, 0xffc070, .62, .95], horno: [0x8a3a1c, 0xff7a24, 0xff9a50, .6, 1.05], acido: [0x7d6a2a, 0xd8b440, 0xfff0a0, .62, .8], marte: [0xc8623a, 0xeeb88a, 0xfff0dc, .72, .95], polvo: [0xa04f2a, 0xb9622f, 0xffb070, .6, .6], frio: [0x5a5f96, 0x3f6aa8, 0xa8d4ff, .55, .6], cueva: [0x7a3826, 0x2a1210, 0xffc080, .55, .6] }[tono];
+    V.escena.background = V.cielos[tono]; V.suelo.material.color.set(C[0]); V.escena.fog.color.set(C[1]); V.sol.color.set(C[2]); V.hemi.intensity = C[3]; V.sol.intensity = C[4]; V.suelo.visible = !alto;
+    V.escena.fog.near = ven && !alto ? 9 : 16; V.escena.fog.far = ven && !alto ? 62 : 100;
+    let tiembla = 0, cy = 1.9, cz = 7.2, my = 2.9, mz = -7;
+    if (ven && !alto) {
+      V.venus.visible = V.techo.visible = true; V.lava.visible = que !== 'sonda';
+      V.techo.children.forEach((m, i) => { m.position.x = ((m.userData.x + t * .9 + 17) % 34 + 34) % 34 - 17; m.position.z = m.userData.z; });
+      V.volcanes.forEach(({ h, chorro, humo }, k) => {
+        chorro.children.forEach((m, i) => { const q = (t * .7 + rnd(i * 3 + k)) % 1, a = i * 2.4, r = h * .55 * rnd(i * 7) * q; m.position.set(Math.cos(a) * r, h + h * (1.5 * q * (.5 + rnd(i)) - 1.5 * q * q), Math.sin(a) * r); m.scale.setScalar(1.3 - q); });
+        humo.children.forEach((m, i) => { const q = (t * .22 + i / 12) % 1; m.position.set(Math.sin(i * 2 + q * 3) * .7 + q * 2.4, h + .4 + q * h * .85, -.6); m.scale.setScalar(h / 6 * (.6 + 1.5 * q)); });
+      });
+      tiembla = que === '' || que === 'aplasta' ? .03 : .01;
+    }
+    if (que === 'aplasta') {
+      // El aire empuja desde todos lados: flechas rojas alrededor del personaje.
+      V.flechas.visible = true; V.flechas.children.forEach((f, k) => { const a = k / 8 * Math.PI * 2 + .39, r = 1.05 + .16 * Math.abs(Math.sin(t * 7)); f.scale.setScalar(.62); f.position.set(Math.cos(a) * r, 1.55 + Math.sin(a) * r * 1.25, 1); f.rotation.z = a + Math.PI / 2; });
+    }
+    if (que === 'horno') {
+      // El bloque de plomo se hunde, chorrea y acaba en charco.
+      const f = ease((local - 2.1) / 1.7); V.plomo.visible = true; V.bloque.scale.set(1 + .55 * f, Math.max(.05, 1 - .93 * f), 1 + .45 * f); V.bloque.position.y = 1.92 + .5 * Math.max(.05, 1 - .93 * f); V.charco.scale.set(.25 + .85 * f, 1, .25 + .85 * f); V.charco.visible = f > .05;
+      V.gotas.forEach((g, k) => { const q = (t * .75 + k / 5) % 1, a = .3 + k * .62; g.visible = f > .2; g.position.set(Math.cos(a) * 1.12, 1.9 - 1.8 * q * q, Math.sin(a) * 1.12); g.scale.y = 1.2 + q; });
+    }
+    if (que === 'presion') {
+      // El submarino baja y, de golpe, se arruga como una lata.
+      const f = ease((local - 1.35) / .22), v = Math.sin(local * 45) * .05 * Math.exp(-Math.max(0, local - 1.4) * 4); V.sub.visible = V.flechas.visible = true; tiembla = local > 1.3 && local < 2 ? .06 : .01;
+      V.sub.position.set(.15, 3.75 - .25 * local, -3.6); V.sub.rotation.set(0, -.25, .06 * Math.sin(t * 2) - .22 * f); V.sub.scale.set(1 - .3 * f + v, 1 - .52 * f - v, 1 - .3 * f); V.helice.rotation.x = t * 12 * (1 - f);
+      V.flechas.children.forEach((q, k) => { const a = k / 8 * Math.PI * 2 + .39, r = 1.75 - .5 * f + .16 * Math.sin(t * 9); q.scale.setScalar(.85); q.position.set(.15 + Math.cos(a) * r * 1.2, V.sub.position.y + .2 + Math.sin(a) * r, -1.8); q.rotation.z = a + Math.PI / 2; });
+    }
+    if (que === 'acido') {
+      // Lluvia ácida que se evapora antes de tocar el suelo.
+      V.acido.visible = V.vapor.visible = true; V.techo.children.forEach((m) => { m.position.y -= 0; });
+      V.acido.children.forEach((m, i) => { const q = (t * (.55 + .3 * rnd(i)) + rnd(i * 3)) % 1, z = 1.5 - rnd(i * 7) * 13; m.position.set((rnd(i * 5) - .5) * (5 + (4 - z) * .8), 9.5 - 5.9 * q, z); m.scale.setScalar(1.25 * (q > .8 ? Math.max(.01, (1 - q) * 5) : 1)); });
+      V.vapor.children.forEach((m, i) => { const q = (t * .5 + rnd(i)) % 1; m.position.set((rnd(i * 5) - .5) * 9, 3.3 + q * .9, -1 - rnd(i * 7) * 7); m.material.opacity = .4 * Math.sin(q * Math.PI); m.scale.setScalar(1.2 + q); });
+    }
+    if (que === 'sonda') {
+      const f = ease((local - 1.6) / .9); V.sonda.visible = V.humoS.visible = true; V.sondaC.rotation.z = -.2 * f + (f < 1 ? Math.sin(t * 40) * .01 : 0); V.sondaC.scale.set(1 + .12 * f, 1 - .3 * f, 1); V.antena.rotation.z = -1.5 * f; V.foco.material.color.set(f > .3 ? (Math.sin(t * 18) > 0 && f < 1 ? 0xff4d3a : 0x2a1010) : 0x5dff8a);
+      V.humoS.children.forEach((m, i) => { const q = (t * .4 + i / 16) % 1; m.visible = local > 1.1; m.position.set(1.2 + Math.sin(i * 2 + q * 4) * .5 + q * .8, 3.6 + q * 3.4, -7.8); m.scale.setScalar(.5 + 1.6 * q); }); my = 2.7;
+    }
+    if (!ven) {
+      V.marte.visible = true;
+      if (que === 'polvo') {
+        const f = ease(local / 2.2); V.polvo.visible = true; tiembla = .03; V.polvo.children.forEach((m, i) => { const u = m.userData; m.position.set(u.x + Math.sin(t * 2 + i) * .7, u.y * (.75 + .25 * f) + Math.sin(t * 3 + i) * .3, -34 + 27 * f + u.z); m.rotation.set(t * 1.5 + i, t * 2, 0); });
+      }
+      if (que === 'frio' || que === 'ojos') { V.solF.visible = V.estr.visible = V.hielos.visible = true; V.hielos.children.forEach((m, i) => { m.scale.setScalar(Math.max(.001, ease((local - rnd(i) * .6 + (que === 'ojos' ? 9 : 0)) / .5))); }); }
+      if (que === 'rover') { V.rover.visible = true; V.rover.scale.setScalar(1.45); const x = -4.4 + 5 * ease(local / 3); V.rover.position.set(x, .05 + .04 * Math.abs(Math.sin(t * 9)), -7.6); V.rover.rotation.set(0, -.3, Math.sin(t * 7) * .02); V.ruedas.forEach((r) => { r.rotation.y = -x * 2.4; }); V.cabR.rotation.y = Math.sin(t * 2) * .5; }
+      if (que === 'cueva') { V.cueva.visible = true; V.marte.visible = false; }
+    }
+    if (alto) {
+      const f = que === 'sube' ? ease(local / 1.5) : 1; V.marNubes.visible = V.solV.visible = V.naves.visible = true; V.cubierta.visible = que !== 'sube'; V.domos.visible = que === 'ciudad';
+      V.marNubes.children.forEach((m, i) => { const u = m.userData, an = 26; m.position.x = (((u.x + t * .8 + an) % (2 * an)) + 2 * an) % (2 * an) - an; m.position.z = u.z; });
+      V.marNubes.position.y = que === 'sube' ? 9 - 9.5 * f : -.5; if (que === 'sube') V.marNubes.scale.y = 1 + 2 * (1 - f); else V.marNubes.scale.y = 1;
+      V.naves.children.forEach((o) => { const u = o.userData; o.position.set(u.x + Math.sin(t * .35 + u.k * 2) * 1.1, u.y + Math.sin(t * .9 + u.k) * .22, u.z); o.rotation.set(0, -.3 + .1 * Math.sin(t * .5 + u.k), Math.sin(t * .8 + u.k) * .03); });
+      V.domos.children.forEach((o, k) => { o.position.y = o.userData.y + Math.sin(t * .8 + k * 2) * .2; });
+      cy = 2; my = 3;
+    }
+    const s = Math.sin(t * 51) * tiembla; V.camara.position.set(s, cy + s * .7, cz - local * .18); V.camara.lookAt(0, my, mz);
+    return V;
+  }
+
   // ---------------------------------------------------------------- API
   window.MUNDO3D = {
     escenarios: ['planeta_para', 'planeta_oceanos', 'planeta_dia', 'planeta_gira', 'planeta_luna', 'planeta_tambalea', 'planeta_frena',
@@ -1303,7 +1443,8 @@
       'superficie_meteoro', 'superficie_fuego', 'superficie_bolidos', 'superficie_ceniza', 'superficie_anillos', 'superficie_anillos_noche',
       'superficie_linea', 'superficie_everest', 'superficie_dino', 'playa_tsunami',
       'planeta_doble', 'planeta_grande', 'planeta_cohete', 'planeta_sol', 'planeta_colapso', 'planeta_luz', 'planeta_luna_oscura', 'planeta_succion', 'planeta_balanza', 'planeta_orbita', 'planeta_congela', 'superficie_cohete', 'superficie_montana', 'superficie_montana_alta', 'superficie_montana_baja', 'superficie_pesada', 'superficie_apagon', 'superficie_congelada', 'superficie_hoyo', 'playa_congela', 'fondo_marino',
-      'planeta_tunel', 'planeta_tunel_centro', 'planeta_tunel_sale', 'planeta_tunel_vaiven', 'planeta_tunel_total', 'planeta_rasguno', 'superficie_pozo', 'tunel_roca', 'tunel_rapido', 'tunel_lava', 'tunel_centro', 'tunel_cero', 'tunel_veloz', 'tunel_frena', 'tunel_salida', 'planeta_dos_lunas', 'planeta_marea', 'planeta_estira', 'planeta_lunas_alejan', 'planeta_lunas_choque', 'planeta_hermana', 'planeta_hermana_choque', 'planeta_cicatriz', 'superficie_dos_lunas', 'superficie_lunas_brillo', 'superficie_eclipse'],
+      'planeta_tunel', 'planeta_tunel_centro', 'planeta_tunel_sale', 'planeta_tunel_vaiven', 'planeta_tunel_total', 'planeta_rasguno', 'superficie_pozo', 'tunel_roca', 'tunel_rapido', 'tunel_lava', 'tunel_centro', 'tunel_cero', 'tunel_veloz', 'tunel_frena', 'tunel_salida', 'planeta_dos_lunas', 'planeta_marea', 'planeta_estira', 'planeta_lunas_alejan', 'planeta_lunas_choque', 'planeta_hermana', 'planeta_hermana_choque', 'planeta_cicatriz', 'superficie_dos_lunas', 'superficie_lunas_brillo', 'superficie_eclipse',
+      'venus', 'venus_aplasta', 'venus_horno', 'venus_presion', 'venus_acido', 'venus_sonda', 'venus_sube', 'venus_nubes', 'venus_ciudad', 'marte3d', 'marte3d_polvo', 'marte3d_frio', 'marte3d_ojos', 'marte3d_rover', 'marte3d_cueva'],
     // Dibuja el escenario en el contexto 2D (ocupa todo el cuadro).
     dibujar(ctx, lugar, t, local, W, H, opciones = {}) {
       if (!renderer || ancho !== W || alto !== H) {
@@ -1315,7 +1456,7 @@
         if (S.camara) S.camara.aspect = W / H;
       }
       S.arranque = opciones.arranque; P.arranque = opciones.arranque;
-      const m = lugar.startsWith('planeta') ? planeta(lugar, local, t) : lugar.startsWith('playa') ? playa(lugar, local, t) : lugar === 'fondo_marino' ? fondoMarino(lugar, local, t) : lugar.startsWith('tunel') ? tunel(lugar, local, t) : superficie(lugar, local, t);
+      const m = lugar.startsWith('venus') || lugar.startsWith('marte3d') ? vecinos(lugar, local, t) : lugar.startsWith('planeta') ? planeta(lugar, local, t) : lugar.startsWith('playa') ? playa(lugar, local, t) : lugar === 'fondo_marino' ? fondoMarino(lugar, local, t) : lugar.startsWith('tunel') ? tunel(lugar, local, t) : superficie(lugar, local, t);
       m.camara.aspect = W / H; m.camara.updateProjectionMatrix();
       renderer.render(m.escena, m.camara);
       ctx.drawImage(renderer.domElement, 0, 0, W, H);
