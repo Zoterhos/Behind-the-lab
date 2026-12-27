@@ -991,6 +991,27 @@
     ctx.restore();
   }
 
+  // Pregunta fija arriba durante todo el video: "WHO WINS: LOYALTY OR LOGIC?".
+  // Lo que va antes de ":" sale en color de marca y el resto en claro.
+  function preguntaFija(texto) {
+    const tx = texto.toUpperCase(), corte = tx.indexOf(':') + 1;
+    const a = tx.slice(0, corte), b = tx.slice(corte).trim();
+    const y = H * .07;
+    ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    let tam = 60, wa, wb, esp;
+    do {
+      tam -= 2; ctx.font = `900 ${tam}px Montserrat, sans-serif`;
+      wa = a ? ctx.measureText(a).width : 0; wb = ctx.measureText(b).width; esp = a ? tam * .32 : 0;
+    } while (wa + esp + wb > W - 150 && tam > 30);
+    const ancho = wa + esp + wb, x = W / 2 - ancho / 2;
+    rr(x - 36, y - tam * .95, ancho + 72, tam * 1.9, 20);
+    ctx.fillStyle = '#05080F'; ctx.globalAlpha = .82; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.lineWidth = 4; ctx.strokeStyle = '#38E1FF'; ctx.stroke();
+    ctx.fillStyle = '#38E1FF'; ctx.fillText(a, x, y + 3);
+    ctx.fillStyle = '#EEF4FA'; ctx.fillText(b, x + wa + esp, y + 3);
+    ctx.restore();
+  }
+
   let bufA = null, bufB = null;
   function lienzo() { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
 
@@ -1025,8 +1046,102 @@
     return { z: 1 + (zmax - 1) * p + .03 * local, fx, fy, cx: fx, cy: fy + (H * .6 - fy) * p, p };
   }
 
+  // ---- Primer término (MIKE, 27-dic): en todo escenario hay algo delante, en medio y atrás.
+  // Lo de atrás y lo de en medio lo pone el escenario; aquí va lo de delante: desenfocado, pegado
+  // a los bordes (nunca sobre la cara, los subtítulos ni la tarjeta) y moviéndose más que el fondo.
+  const DELANTE = {
+    roca:   { a: '#5a6c94', b: '#1f2b47', filo: '#a9c4f0' },
+    lava:   { a: '#6b2f14', b: '#2a0f07', filo: '#ffb35c' },
+    marte:  { a: '#7a3a22', b: '#2c120a', filo: '#e58a5a' },
+    hielo:  { a: '#b9dcf2', b: '#4f7fa6', filo: '#ffffff' },
+    mar:    { a: '#0f4a4a', b: '#04191d', filo: '#2fb39a' },
+    hojas:  { a: '#2f7d3a', b: '#0f3a1b', filo: '#7ccf62' },
+    quemado:{ a: '#33231c', b: '#0d0806', filo: '#ff7a3c' },
+    palma:  { a: '#2c8a4a', b: '#0d3d22', filo: '#8fe08a' },
+    nube:   { a: '#fff3d6', b: '#ffe2a8', filo: '#ffffff' },
+    vidrio: { a: '#1c4a63', b: '#08202e', filo: '#38E1FF' },
+  };
+  function tipoDelante(l) {
+    if (/^venus_(sube|nubes|ciudad)/.test(l)) return 'nube';
+    if (l.startsWith('venus') || l.startsWith('tunel') || l === 'volcan') return 'lava';
+    if (l.startsWith('marte')) return 'marte';
+    if (/hielo|congel|frio/.test(l)) return 'hielo';
+    if (/fondo_marino|oceano/.test(l)) return 'mar';
+    if (/calor|fuego|ceniza|meteoro|bolidos/.test(l) && l.startsWith('superficie')) return 'quemado';
+    if (l.startsWith('playa')) return 'palma';
+    if (l.startsWith('superficie')) return 'hojas';
+    if (/laboratorio|estacion|celula|observatorio/.test(l)) return 'vidrio';
+    return 'roca';
+  }
+  const spritesDelante = {};
+  function spriteDelante(tipo) {
+    if (spritesDelante[tipo]) return spritesDelante[tipo];
+    // Esquina inferior izquierda (abajo) y esquina superior izquierda (arriba), ya desenfocadas.
+    const hacer = (w, h, dib) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+      dib(g); const d = document.createElement('canvas'); d.width = w; d.height = h; const x = d.getContext('2d');
+      x.filter = 'blur(7px)'; x.drawImage(c, 0, 0); return d;
+    };
+    const col = DELANTE[tipo];
+    const tinta = (g, y0, y1) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, col.a); q.addColorStop(1, col.b); g.fillStyle = q; };
+    const poli = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.lineWidth = 7; g.strokeStyle = col.filo; g.globalAlpha = .55; g.stroke(); g.globalAlpha = 1; };
+    const hoja = (g, x, y, largo, ancho, an) => {
+      g.save(); g.translate(x, y); g.rotate(an); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(largo * .45, -ancho, largo, 0); g.quadraticCurveTo(largo * .45, ancho, 0, 0); g.fill();
+      g.strokeStyle = col.filo; g.lineWidth = 5; g.globalAlpha = .5; g.beginPath(); g.moveTo(0, 0); g.lineTo(largo * .92, 0); g.stroke(); g.restore();
+    };
+    const abajo = hacer(460, 520, (g) => {
+      tinta(g, 120, 520);
+      if (tipo === 'hojas' || tipo === 'palma' || tipo === 'mar') {
+        for (let i = 0; i < 9; i++) hoja(g, 30 + rnd(i) * 90, 505, 250 + rnd(i + 9) * 190, tipo === 'mar' ? 26 : 44, -1.5 + i * .15);
+      } else if (tipo === 'quemado') {
+        g.lineCap = 'round'; g.strokeStyle = col.b;
+        const rama = (x, y, l, an, w) => { if (l < 45) return; const X = x + Math.cos(an) * l, Y = y + Math.sin(an) * l; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); rama(X, Y, l * .7, an - .45, w * .65); rama(X, Y, l * .66, an + .5, w * .65); };
+        rama(60, 520, 170, -1.35, 40);
+      } else if (tipo === 'nube') {
+        [[40, 420, 130], [170, 450, 110], [290, 480, 80], [90, 330, 80]].forEach(([x, y, r]) => { g.globalAlpha = .9; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+      } else if (tipo === 'vidrio') {
+        g.globalAlpha = .85; poli(g, [[95, 180], [165, 180], [165, 300], [270, 505], [10, 505], [95, 300]]); poli(g, [[290, 330], [345, 330], [345, 505], [290, 505]]);
+      } else if (tipo === 'hielo') {
+        poli(g, [[20, 510], [60, 150], [130, 510]]); poli(g, [[100, 510], [185, 270], [240, 510]]); poli(g, [[215, 510], [290, 380], [345, 510]]);
+      } else {
+        poli(g, [[15, 510], [25, 300], [95, 205], [185, 240], [240, 350], [265, 510]]); poli(g, [[215, 510], [250, 420], [320, 395], [385, 450], [405, 510]]);
+      }
+    });
+    const arriba = hacer(460, 420, (g) => {
+      tinta(g, 0, 380);
+      if (tipo === 'hojas' || tipo === 'palma' || tipo === 'mar') for (let i = 0; i < 7; i++) hoja(g, 15, 25 + i * 6, 240 + rnd(i + 3) * 170, tipo === 'palma' ? 30 : 42, .05 + i * .22);
+      else if (tipo === 'nube') [[30, 60, 105], [150, 50, 80], [40, 170, 65]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+      else if (tipo === 'roca') poli(g, [[55, 130], [120, 60], [215, 85], [240, 170], [165, 235], [75, 215]]);
+      else if (tipo === 'hielo') { poli(g, [[15, 15], [95, 15], [50, 260]]); poli(g, [[90, 15], [160, 15], [125, 170]]); }
+    });
+    return (spritesDelante[tipo] = { abajo, arriba });
+  }
+  function delante(plano, t, local, cam) {
+    if (TL.viaje) return;
+    const sp = spriteDelante(tipoDelante(plano.lugar || '')), dur = Math.max(plano.fin - plano.inicio, .5);
+    const lado = plano.dir > 0 ? 1 : -1, z = 1 + ((cam ? cam.z : 1) - 1) * .18;  // al acercarse la cámara, se abre un poco hacia los bordes
+    const q = Math.min(local / dur, 1), px = (q - .5) * 70 + Math.sin(t * 1.1) * 12, py = Math.cos(t * .9) * 9;
+    const poner = (img, izq, y, k, giro) => {
+      ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+      if (!izq) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+      ctx.translate(-45 + (izq ? px : -px), y + py); ctx.rotate(giro); ctx.scale(k, k); ctx.drawImage(img, 0, 0); ctx.restore();
+    };
+    poner(sp.abajo, lado > 0, H - 610, 1.25, Math.sin(t * .8) * .012);
+    poner(sp.arriba, lado < 0, H * .115, .95, Math.sin(t * .7) * .03);
+  }
+
+  // Deriva de cámara: siempre se mueve algo todo el cuadro, lento en lo tranquilo y rápido en el pánico.
+  const DERIVA = { neutral: { v: .8, a: 13, g: .004 }, win: { v: 1.4, a: 15, g: .006 }, crash: { v: 2.6, a: 17, g: .009 } };
+  function deriva(plano, t) {
+    const d = { lenta: DERIVA.neutral, rapida: DERIVA.crash }[plano.camara] || DERIVA[plano.mood] || DERIVA.neutral;
+    ctx.translate(W / 2 + Math.sin(t * d.v) * d.a, H / 2 + Math.cos(t * d.v * .77) * d.a);
+    ctx.rotate(Math.sin(t * d.v * .6) * d.g); ctx.scale(1.055, 1.055); ctx.translate(-W / 2, -H / 2);
+  }
+
   function dibujarPlano(plano, t, empuje = 0) {
     const local = t - plano.inicio;
+    ctx.save();
+    deriva(plano, t);
     ctx.save();
     if (plano.mood === 'crash') ctx.translate(Math.sin(t * 9) * 3, Math.cos(t * 7) * 2);
     const cam = camaraDinamica(plano, local);
@@ -1036,6 +1151,8 @@
       ctx.translate(cx, cy); ctx.scale(cam.z, cam.z); ctx.translate(-cam.fx, -cam.fy);
     }
     personajes(plano, t, local, empuje);
+    ctx.restore();
+    delante(plano, t, local, cam);
     ctx.restore();
     const v = ctx.createRadialGradient(W / 2, H / 2, W * .45, W / 2, H / 2, H * .75);
     v.addColorStop(0, 'transparent'); v.addColorStop(1, 'rgba(0,0,0,.75)');
@@ -1075,6 +1192,7 @@
     for (const ob of TL.objetos || []) objeto(ob, t);
     for (const ed of TL.editoriales || []) editorial(ed, t);
     for (const st of TL.sellos) sello(st, t);
+    if (TL.pregunta) preguntaFija(TL.pregunta);
     for (const g of TL.subtitulos) subtitulo(g, t);
   };
 })();
