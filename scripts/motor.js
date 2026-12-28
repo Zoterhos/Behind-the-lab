@@ -281,7 +281,7 @@
   function colocar(plano) {
     const cs = plano.personajes;
     const an = window.MUNDO3D && MUNDO3D.ancla;
-    if (an && plano.lugar.startsWith('planeta')) {
+    if (an && (plano.lugar.startsWith('planeta') || plano.lugar === 'sahara_agua')) {
       // Diminuto, de pie sobre el planeta: la escala cuenta el chiste.
       return cs.map((c, i) => ({ c, x: an.x + (i - (cs.length - 1) / 2) * 120, y: an.y + 6, s: an.s || .6, fijo: true }));
     }
@@ -342,7 +342,7 @@
         ch.tickerColor = v < 0 ? '#ef4444' : c.saldo > c.antes ? '#22c55e' : c.saldo < c.antes ? '#f97316' : null;
       } else { ch.ticker = ORIGINAL[Number(c.id)]; ch.tickerColor = null; }
       // Al empezar la escena entran caminando desde los lados.
-      const k = TL.viaje || plano.entra === false || lista[0].fijo ? 1 : ease(desdeEscena / .7);
+      const k = TL.viaje || plano.entra === false || /^duelo_/.test(plano.lugar || '') || lista[0].fijo ? 1 : ease(desdeEscena / .7);
       const lado = lista.length === 1 ? (plano.dir > 0 ? 1 : -1) : (i < lista.length / 2 ? -1 : 1);
       let px = x + (1 - k) * lado * W * .75, py = y;
       if (k < 1) py -= Math.abs(Math.sin(desdeEscena * 14)) * 28 * s;
@@ -512,6 +512,15 @@
         ctx.beginPath(); ctx.arc(x - r * .3, y - r * .3, r * .25, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.globalAlpha = 1;
       }
       return;
+    }
+    if (nombre === 'congela') {
+      // Tirita mientras un bloque de hielo le sube desde los pies.
+      ctx.save(); ctx.translate(Math.sin(t * 70) * 5 * s, 0); drawCharacter(ch, px, py, s, true); ctx.restore();
+      const f = ease((local - .25) / 1.2), al = 60 * s + 270 * s * f, an = 105 * s;
+      ctx.save(); ctx.translate(px, py + 14); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-an * 1.1, 0); ctx.lineTo(-an, -al * .8);
+      [[-.72, -1.02], [-.4, -.9], [-.12, -1.08], [.2, -.93], [.5, -1.05], [.8, -.9]].forEach(([x, y]) => ctx.lineTo(x * an, y * al)); ctx.lineTo(an, -al * .75); ctx.lineTo(an * 1.1, 0); ctx.closePath();
+      const q = ctx.createLinearGradient(-an, -al, an, 0); q.addColorStop(0, 'rgba(225,246,255,.86)'); q.addColorStop(.5, 'rgba(130,205,250,.62)'); q.addColorStop(1, 'rgba(80,160,230,.8)'); ctx.fillStyle = q; ctx.fill(); ctx.lineWidth = 9; ctx.strokeStyle = '#f4fcff'; ctx.stroke();
+      ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.85)'; for (const [a, b, c, d] of [[-.75, -.7, -.5, -.35], [-.55, -.75, -.42, -.55], [.35, -.3, .7, -.62]]) { ctx.beginPath(); ctx.moveTo(a * an, b * al); ctx.lineTo(c * an, d * al); ctx.stroke(); } ctx.restore(); return;
     }
     if (nombre === 'carga') {
       // El doble de peso: camina encorvado con otro igual a él sentado en los hombros.
@@ -1024,7 +1033,8 @@
     const dur = plano.fin - plano.inicio, k = TL.planos.indexOf(plano);
     const fino = (x) => Math.min(Math.max(x, 0), 1), suave = (x) => { x = fino(x); return x * x * (3 - 2 * x); };
     // Escenarios que se cuentan en plano abierto: acercamiento lento, sin salto a la cara.
-    if (['venus_horno', 'venus_presion', 'venus_acido', 'venus_sonda', 'venus_sube', 'venus_nubes', 'venus_ciudad', 'marte3d_polvo', 'marte3d_rover', 'marte3d_cueva', 'planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre',
+    if (['sahara_termo', 'sahara_huevo', 'sahara_espejismo', 'sahara_huesos', 'sahara_noche', 'sahara_agua', 'antartida_hielo', 'antartida_cueva', 'antartida_dentro', 'antartida_noche', 'antartida_desierto', 'duelo_polos', 'duelo_rescate',
+      'venus_horno', 'venus_presion', 'venus_acido', 'venus_sonda', 'venus_sube', 'venus_nubes', 'venus_ciudad', 'marte3d_polvo', 'marte3d_rover', 'marte3d_cueva', 'planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre',
       'planeta_anillos', 'planeta_anillos_sombra', 'planeta_asteroide', 'planeta_impacto', 'planeta_crater', 'planeta_ceniza', 'planeta_rompe',
       'superficie_meteoro', 'superficie_everest', 'superficie_anillos', 'superficie_anillos_noche', 'superficie_linea', 'superficie_bolidos', 'superficie_dino', 'playa_tsunami',
       'planeta_doble', 'planeta_cohete', 'planeta_sol', 'planeta_colapso', 'planeta_luz', 'planeta_luna_oscura', 'planeta_succion', 'planeta_balanza', 'planeta_orbita', 'planeta_congela', 'superficie_cohete', 'superficie_pesada', 'superficie_montana', 'superficie_montana_alta', 'superficie_montana_baja', 'superficie_hoyo', 'playa_congela', 'fondo_marino',
@@ -1040,7 +1050,7 @@
     }
     const acc = (plano.personajes[0] || {}).accion;
     const fx = W / 2, cara = H * .965 - 700, torso = H * .965 - 520;
-    if (['vuela', 'agarra', 'flota', 'cae', 'nada', 'carga', 'desmaya', 'aplasta'].includes(acc) || dur < 1.5) return { z: 1 + .06 * local, fx, fy: H * .55, cx: fx, cy: H * .55, p: 0 };
+    if (['vuela', 'agarra', 'flota', 'cae', 'nada', 'carga', 'desmaya', 'aplasta', 'congela'].includes(acc) || dur < 1.5) return { z: 1 + .06 * local, fx, fy: H * .55, cx: fx, cy: H * .55, p: 0 };
     const inicio = Math.min(dur * .38, 1.1), p = suave((local - inicio) / .26);
     const fy = k % 2 ? torso : cara, zmax = k % 2 ? 1.45 : 1.85;
     return { z: 1 + (zmax - 1) * p + .03 * local, fx, fy, cx: fx, cy: fy + (H * .6 - fy) * p, p };
@@ -1059,12 +1069,15 @@
     quemado:{ a: '#33231c', b: '#0d0806', filo: '#ff7a3c' },
     palma:  { a: '#2c8a4a', b: '#0d3d22', filo: '#8fe08a' },
     nube:   { a: '#fff3d6', b: '#ffe2a8', filo: '#ffffff' },
+    arena:  { a: '#c9853a', b: '#5e3312', filo: '#ffe0a0' },
     vidrio: { a: '#1c4a63', b: '#08202e', filo: '#38E1FF' },
   };
   function tipoDelante(l) {
     if (/^venus_(sube|nubes|ciudad)/.test(l)) return 'nube';
     if (l.startsWith('venus') || l.startsWith('tunel') || l === 'volcan') return 'lava';
     if (l.startsWith('marte')) return 'marte';
+    if (l.startsWith('sahara')) return 'arena';
+    if (l.startsWith('antartida')) return 'hielo';
     if (/hielo|congel|frio/.test(l)) return 'hielo';
     if (/fondo_marino|oceano/.test(l)) return 'mar';
     if (/calor|fuego|ceniza|meteoro|bolidos/.test(l) && l.startsWith('superficie')) return 'quemado';
@@ -1126,6 +1139,7 @@
       if (!izq) { ctx.translate(W, 0); ctx.scale(-1, 1); }
       ctx.translate(-45 + (izq ? px : -px), y + py); ctx.rotate(giro); ctx.scale(k, k); ctx.drawImage(img, 0, 0); ctx.restore();
     };
+    if (/^duelo_/.test(plano.lugar || '')) { poner(spriteDelante('arena').abajo, true, H - 520, 1.05, 0); poner(spriteDelante('hielo').abajo, false, H - 520, 1.05, 0); return; }
     poner(sp.abajo, lado > 0, H - 610, 1.25, Math.sin(t * .8) * .012);
     poner(sp.arriba, lado < 0, H * .115, .95, Math.sin(t * .7) * .03);
   }

@@ -39,9 +39,14 @@ La tarea programada sigue esta guía. Todo lo publicado va en inglés.
   Nuevos (27-dic): venus (volcanes y lava), venus_aplasta, venus_horno (plomo que se derrite), venus_presion (submarino estrujado),
   venus_acido, venus_sonda (se inclina y humea), venus_sube, venus_nubes, venus_ciudad (dirigibles y domos), marte3d, marte3d_polvo,
   marte3d_frio, marte3d_ojos, marte3d_rover, marte3d_cueva.
+  Nuevos (28-dic): duelo_polos (pantalla partida Sahara / Antártida, los dos personajes a la vez) y duelo_rescate (con helicóptero);
+  sahara (avión estrellado), sahara_sol, _termo, _huevo, _espejismo (se borra a 1 s), _huesos (buitres), _noche (cae la noche), _luna,
+  _agua (corte del suelo con agua al fondo); antartida (cola del avión), _viento, _hielo (acantilado), _cueva, _dentro, _noche (aurora), _desierto.
+  Dos personajes en una escena: `## lyra: panico suda + orion: panico tiembla [duelo_polos]`.
 - Moods: euforia / normal / panico, con acción explícita en el pánico (tiembla, suda, vuela, agarra, salta) para evitar la nube "abatido".
   Acciones nuevas: flota (sin gravedad), cae (se estampa, con superficie_cae), nada (agua a la cintura), patina (gira), carga (otro igual sobre los hombros), desmaya, late (corazón en el pecho),
   aplasta (achatado por la presión), hierve (burbujas en los ojos),
+  congela (un bloque de hielo le sube desde los pies),
   asoma / brota / hunde (en superficie_pozo: agarrado al borde, sale disparado, se resbala y cae).
 - Transiciones alternando `~ zoom`, `~ whip`, `~ corte` (gags), `~ fundido` (poco). Sin sonido de transición.
 - Extras: `* DATO` (tarjeta abajo), `> globo`, `! SELLO` en la cabecera.
@@ -107,6 +112,8 @@ Una sola situación que empeora por niveles, con marcador en pantalla. Ejemplo c
 - What If the Moon Kept Getting Closer? (video-13, reto por niveles)
 - What If One Wave Never Stopped Growing? (video-14, reto por niveles `ola`)
 - What If You Stepped Onto Venus With No Spacesuit? (video-15, comparación Lyra en Venus / Orion en Marte)
+- What If You Fell Into Jupiter? (video-16, reto por niveles `jupiter`: caída sin suelo, en bucle)
+- What If You Got Stranded: Sahara or Antarctica? (video-17, duelo Lyra / Orion con marcador)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
@@ -121,3 +128,6 @@ Una sola situación que empeora por niveles, con marcador en pantalla. Ejemplo c
   La tarjeta de dato va al 88 % del alto: que el personaje no termine ahí.
 - 27-dic: reto `ola` (scripts/retos/ola.js): ola 3D hecha con ruido, casas que revientan, derrumbe, Everest y espuma. Lo que va
   detrás del subtítulo (47 % del alto) no se ve: poner los objetos clave entre el 25 % y el 42 % o por debajo del 55 %.
+- 28-dic: ElevenLabs ya devuelve los tiempos por palabra (`words`) al consultar la generación: no hace falta pagar la transcripción.
+  La última frase necesita aire: con 5 palabras en 1,1 s el validador para el video. Añadir ~0,8 s de silencio al final del mp3.
+  Reto `jupiter`: fondo por shader con un modo por capa; el último cuadro coincide con el primero (función `apertura`).
