@@ -75,7 +75,7 @@ Una sola situación que empeora por niveles, con marcador en pantalla. Ejemplo c
   `__cuadro(t)`, 1080x1920, todo depende solo de t) y `sonido_<nombre>.py` (recibe la ruta del .wav de salida).
   Para uno nuevo, copiar luna.js: ya trae costa con ciudad y mar, Tierra y Luna con texturas de la NASA, grietas, rocas, anillos,
   marcador de nivel y subtítulos. Los tiempos van en `K`, sacados de las palabras de la voz (creative_transcribe_audio).
-- Estructura: 0-2,5 s el peor momento llenando la pantalla; 4-5 niveles de 3-6 s, cada uno con cifra grande, medidor y golpe de
+- Estructura: 0-2,5 s un adelanto del nivel MÁS extremo llenando la pantalla, sin marcador, y corte seco al nivel 1; 4-5 niveles de 3-6 s, cada uno con cifra grande, medidor y golpe de
   sonido; final que enlaza con el primer cuadro. En cada nivel tiene que moverse algo grande: nada de 3 s quietos.
 - Revisar en local (2 min): `python3 scripts/retos/render.py <nombre> fotos --palabras p.json --fotos 0,3,8` y luego el mp4.
 - No repetir la misma escalada: cambiar escenario, objeto, unidad y desenlace. No copiar videos de otros canales.
@@ -83,9 +83,10 @@ Una sola situación que empeora por niveles, con marcador en pantalla. Ejemplo c
 
 ## Enganche, cámara y profundidad (27-dic, pedido por MIKE; manda sobre lo anterior)
 - **Duelo con pregunta fija** (el LARGO de cada día). En la cabecera del .txt y del .md: `pregunta: "Who wins: Mars or Venus?"`
-  (máx. ~28 caracteres; lo de antes de ":" sale en cian). Queda arriba todo el video. Cambiar la fórmula cada día
+  (máx. ~28 caracteres; lo de antes de ":" sale en cian). Entra sola a los 1,5 s y queda arriba el resto del video. Cambiar la fórmula cada día
   ("Who survives:", "Which is worse:", "Where would you live:"...).
-  - Segundo 0: los dos rivales ya están en problemas. Nada de presentarlos.
+  - Segundo 0: UN solo rival en peligro, a pantalla completa. El otro aparece entre los segundos 2 y 4. Nada de pantalla partida
+    al abrir (`duelo_polos` y similares, solo después) ni de presentarlos.
   - 3 pruebas que suben; la ventaja cambia de lado en cada una. Se ve cómo lo resuelve cada uno, no se explica.
   - Giro final: parece que gana uno y algo lo cambia. No decir quién gana: cerrar con la pregunta para que se discuta.
   - Con ciencia correcta, personajes propios (Orion y Lyra) y sin copiar videos de otros canales.
@@ -97,6 +98,15 @@ Una sola situación que empeora por niveles, con marcador en pantalla. Ejemplo c
   algo a media distancia que cuente la escena, y comprobar que `tipoDelante` le da un primer término que encaje.
 - **En los retos** (`scripts/retos/*.js`, que no usan motor.js) hay que dibujarlo a mano: cámara siempre en movimiento y tres
   planos de profundidad en cada nivel. El título fijo no va en los retos: ya llevan marcador de nivel.
+
+## Arranque (28-dic, aprobado por MIKE; manda sobre lo anterior)
+Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo retuvo al 36 % y los anillos al 68 %.
+- **Segundo 0: una sola cosa enorme y rara, con el desastre ya pasando,** que se entienda sin sonido y sin leer. Un solo foco:
+  sin pantalla partida, sin dos personajes, sin tarjeta de dato. Lo mejor hasta ahora: la Tierra junto a un objeto gigante.
+- **Antes del segundo 5: una cifra fuerte o un giro.** La segunda frase no repite ni aclara la primera ("Every glacier. Every
+  ice cap." perdió gente) y ninguna escena de los segundos 3 a 8 deja al personaje quieto en la calle.
+- **Comprobar el cuadro 0, el segundo 1 y el segundo 5 del mp4** a tamaño de celular antes de publicar.
+- Meta: que se quede el 60 % o más en YouTube ("Se quedaron viendo", en Studio). Se compara el 5 de enero.
 
 ## Temas usados
 - What If Earth Stopped Spinning? (video-03)

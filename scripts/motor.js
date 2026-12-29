@@ -342,7 +342,7 @@
         ch.tickerColor = v < 0 ? '#ef4444' : c.saldo > c.antes ? '#22c55e' : c.saldo < c.antes ? '#f97316' : null;
       } else { ch.ticker = ORIGINAL[Number(c.id)]; ch.tickerColor = null; }
       // Al empezar la escena entran caminando desde los lados.
-      const k = TL.viaje || plano.entra === false || /^duelo_/.test(plano.lugar || '') || lista[0].fijo ? 1 : ease(desdeEscena / .7);
+      const k = TL.viaje || plano.entra === false || /^duelo_/.test(plano.lugar || '') || lista[0].fijo || plano.escena_inicio < .05 ? 1 : ease(desdeEscena / .7);
       const lado = lista.length === 1 ? (plano.dir > 0 ? 1 : -1) : (i < lista.length / 2 ? -1 : 1);
       let px = x + (1 - k) * lado * W * .75, py = y;
       if (k < 1) py -= Math.abs(Math.sin(desdeEscena * 14)) * 28 * s;
@@ -1002,11 +1002,14 @@
 
   // Pregunta fija arriba durante todo el video: "WHO WINS: LOYALTY OR LOGIC?".
   // Lo que va antes de ":" sale en color de marca y el resto en claro.
-  function preguntaFija(texto) {
+  // Entra a los 1,5 s: el primer segundo es solo para la imagen (28-dic, retención).
+  function preguntaFija(texto, t) {
+    const entra = ease((t - 1.5) / .35);
+    if (entra <= 0) return;
     const tx = texto.toUpperCase(), corte = tx.indexOf(':') + 1;
     const a = tx.slice(0, corte), b = tx.slice(corte).trim();
     const y = H * .07;
-    ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.save(); ctx.translate(0, -H * .12 * (1 - entra)); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     let tam = 60, wa, wb, esp;
     do {
       tam -= 2; ctx.font = `900 ${tam}px Montserrat, sans-serif`;
@@ -1206,7 +1209,7 @@
     for (const ob of TL.objetos || []) objeto(ob, t);
     for (const ed of TL.editoriales || []) editorial(ed, t);
     for (const st of TL.sellos) sello(st, t);
-    if (TL.pregunta) preguntaFija(TL.pregunta);
+    if (TL.pregunta) preguntaFija(TL.pregunta, t);
     for (const g of TL.subtitulos) subtitulo(g, t);
   };
 })();
