@@ -46,7 +46,7 @@ def trozo(a):
     from playwright.sync_api import sync_playwright
     nombre, subs, ini, fin, destino = a
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-",
-                           "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", str(destino)], stdin=subprocess.PIPE)
+                           "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-maxrate", "20M", "-bufsize", "20M", "-pix_fmt", "yuv420p", str(destino)], stdin=subprocess.PIPE)
     with sync_playwright() as p:
         nav, pag = abrir(p, nombre, subs)
         for c in range(ini, fin):
