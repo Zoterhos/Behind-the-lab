@@ -124,6 +124,8 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
 - What If You Stepped Onto Venus With No Spacesuit? (video-15, comparación Lyra en Venus / Orion en Marte)
 - What If You Fell Into Jupiter? (video-16, reto por niveles `jupiter`: caída sin suelo, en bucle)
 - What If You Got Stranded: Sahara or Antarctica? (video-17, duelo Lyra / Orion con marcador)
+- What If Earth Kept Spinning Faster? (video-18, reto por niveles `giro`: el día se acorta hasta 84 minutos, en bucle)
+- What If Yellowstone Erupted... or the Sun Did? (video-19, duelo Lyra en Yellowstone / Orion en Florida sin luz)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
@@ -141,3 +143,7 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
 - 28-dic: ElevenLabs ya devuelve los tiempos por palabra (`words`) al consultar la generación: no hace falta pagar la transcripción.
   La última frase necesita aire: con 5 palabras en 1,1 s el validador para el video. Añadir ~0,8 s de silencio al final del mp3.
   Reto `jupiter`: fondo por shader con un modo por capa; el último cuadro coincide con el primero (función `apertura`).
+- 29-dic: lugares nuevos en mundo3d.js (función `fuego`): yellow_nube, _piedras, _techo, _ayuda, _bruma, _cosecha, _geiser;
+  florida_aurora, _apagon, _grifo, _bano, _luces; duelo_fuego y duelo_fuego_final; planeta_volcan, _fulgor, _ruleta y _roza.
+  Reto `giro`: el primer intento pesaba 102 MB (Windsor acepta 100 MB como máximo por YouTube): scripts/retos/render.py ahora
+  limita la tasa a 20 Mbps. Conviene renderizar el reto completo en local antes de empujar (4 min) y mirar también el peso.
