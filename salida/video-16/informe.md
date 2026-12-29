@@ -13,7 +13,7 @@
 - Desfase máximo inicio de bloque / voz: 0.03 s
 - Miniatura: NO / GROUND
 - Reto: jupiter
-- Tiempos por paso: escenas 0 s, subtítulos 13 s, metadatos y miniaturas 4 s, render del reto 874 s
+- Tiempos por paso: escenas 0 s, subtítulos 14 s, metadatos y miniaturas 4 s, render del reto 812 s
 
 ## Errores (0)
 
