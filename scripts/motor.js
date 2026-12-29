@@ -331,6 +331,8 @@
     const zc = zoom * (1 + .32 * empuje);  // en el empuje parallax los personajes llegan más rápido
     ctx.translate(W / 2 + dx, H / 2 + dy + 120 * empuje); ctx.scale(zc, zc); ctx.translate(-W / 2, -H / 2);
     const desdeEscena = t - plano.escena_inicio;
+    // Escenas en que manda el planeta: nadie delante, un solo foco.
+    if (/^planeta_(volcan|fulgor|roza|ruleta)$/.test(plano.lugar || '')) { ctx.restore(); return; }
     const lista = colocar(plano);
     lista.forEach(({ c, x, y, s }, i) => {
       currentMood = c.mood;
@@ -1036,7 +1038,8 @@
     const dur = plano.fin - plano.inicio, k = TL.planos.indexOf(plano);
     const fino = (x) => Math.min(Math.max(x, 0), 1), suave = (x) => { x = fino(x); return x * x * (3 - 2 * x); };
     // Escenarios que se cuentan en plano abierto: acercamiento lento, sin salto a la cara.
-    if (['sahara_termo', 'sahara_huevo', 'sahara_espejismo', 'sahara_huesos', 'sahara_noche', 'sahara_agua', 'antartida_hielo', 'antartida_cueva', 'antartida_dentro', 'antartida_noche', 'antartida_desierto', 'duelo_polos', 'duelo_rescate',
+    if (['planeta_volcan', 'planeta_fulgor', 'planeta_roza', 'planeta_ruleta', 'yellow_nube', 'yellow_piedras', 'yellow_techo', 'yellow_ayuda', 'yellow_bruma', 'yellow_cosecha', 'yellow_geiser', 'florida_aurora', 'florida_apagon', 'florida_grifo', 'florida_bano', 'florida_luces', 'duelo_fuego', 'duelo_fuego_final',
+      'sahara_termo', 'sahara_huevo', 'sahara_espejismo', 'sahara_huesos', 'sahara_noche', 'sahara_agua', 'antartida_hielo', 'antartida_cueva', 'antartida_dentro', 'antartida_noche', 'antartida_desierto', 'duelo_polos', 'duelo_rescate',
       'venus_horno', 'venus_presion', 'venus_acido', 'venus_sonda', 'venus_sube', 'venus_nubes', 'venus_ciudad', 'marte3d_polvo', 'marte3d_rover', 'marte3d_cueva', 'planeta_deshielo', 'planeta_florida', 'planeta_ecuador', 'planeta_nucleo', 'planeta_expande', 'planeta_aire', 'superficie_torre',
       'planeta_anillos', 'planeta_anillos_sombra', 'planeta_asteroide', 'planeta_impacto', 'planeta_crater', 'planeta_ceniza', 'planeta_rompe',
       'superficie_meteoro', 'superficie_everest', 'superficie_anillos', 'superficie_anillos_noche', 'superficie_linea', 'superficie_bolidos', 'superficie_dino', 'playa_tsunami',
@@ -1079,6 +1082,9 @@
     if (/^venus_(sube|nubes|ciudad)/.test(l)) return 'nube';
     if (l.startsWith('venus') || l.startsWith('tunel') || l === 'volcan') return 'lava';
     if (l.startsWith('marte')) return 'marte';
+    if (l === 'yellow_geiser') return 'hojas';
+    if (l.startsWith('yellow')) return 'quemado';
+    if (l.startsWith('florida')) return l === 'florida_bano' ? 'vidrio' : 'palma';
     if (l.startsWith('sahara')) return 'arena';
     if (l.startsWith('antartida')) return 'hielo';
     if (/hielo|congel|frio/.test(l)) return 'hielo';
@@ -1142,6 +1148,7 @@
       if (!izq) { ctx.translate(W, 0); ctx.scale(-1, 1); }
       ctx.translate(-45 + (izq ? px : -px), y + py); ctx.rotate(giro); ctx.scale(k, k); ctx.drawImage(img, 0, 0); ctx.restore();
     };
+    if (/^duelo_fuego/.test(plano.lugar || '')) { poner(spriteDelante('quemado').abajo, true, H - 520, 1.05, 0); poner(spriteDelante('palma').abajo, false, H - 520, 1.05, 0); return; }
     if (/^duelo_/.test(plano.lugar || '')) { poner(spriteDelante('arena').abajo, true, H - 520, 1.05, 0); poner(spriteDelante('hielo').abajo, false, H - 520, 1.05, 0); return; }
     poner(sp.abajo, lado > 0, H - 610, 1.25, Math.sin(t * .8) * .012);
     poner(sp.arriba, lado < 0, H * .115, .95, Math.sin(t * .7) * .03);

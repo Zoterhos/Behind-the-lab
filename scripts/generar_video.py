@@ -63,7 +63,8 @@ LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "planeta_gira", 
               "superficie_congelada", "superficie_hoyo", "playa_congela", "fondo_marino",
               "planeta_tunel", "planeta_tunel_centro", "planeta_tunel_sale", "planeta_tunel_vaiven", "planeta_tunel_total", "planeta_rasguno", "superficie_pozo", "tunel_roca", "tunel_rapido", "tunel_lava", "tunel_centro", "tunel_cero", "tunel_veloz", "tunel_frena", "tunel_salida", "planeta_dos_lunas", "planeta_marea", "planeta_estira", "planeta_lunas_alejan", "planeta_lunas_choque", "planeta_hermana", "planeta_hermana_choque", "planeta_cicatriz", "superficie_dos_lunas", "superficie_lunas_brillo", "superficie_eclipse",
               "venus", "venus_aplasta", "venus_horno", "venus_presion", "venus_acido", "venus_sonda", "venus_sube", "venus_nubes", "venus_ciudad", "marte3d", "marte3d_polvo", "marte3d_frio", "marte3d_ojos", "marte3d_rover", "marte3d_cueva",
-              "sahara", "sahara_sol", "sahara_termo", "sahara_huevo", "sahara_espejismo", "sahara_huesos", "sahara_noche", "sahara_luna", "sahara_agua", "antartida", "antartida_viento", "antartida_hielo", "antartida_cueva", "antartida_dentro", "antartida_noche", "antartida_desierto", "duelo_polos", "duelo_rescate"]
+              "sahara", "sahara_sol", "sahara_termo", "sahara_huevo", "sahara_espejismo", "sahara_huesos", "sahara_noche", "sahara_luna", "sahara_agua", "antartida", "antartida_viento", "antartida_hielo", "antartida_cueva", "antartida_dentro", "antartida_noche", "antartida_desierto", "duelo_polos", "duelo_rescate",
+              "planeta_volcan", "planeta_fulgor", "planeta_roza", "planeta_ruleta", "yellow_nube", "yellow_piedras", "yellow_techo", "yellow_ayuda", "yellow_bruma", "yellow_cosecha", "yellow_geiser", "florida_aurora", "florida_apagon", "florida_grifo", "florida_bano", "florida_luces", "duelo_fuego", "duelo_fuego_final"]
 LUGARES += LUGARES_3D
 SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo", .25),
                 "planeta_oceanos": ("ola", .3), "planeta_luna": ("pop", .45), "playa": ("ola", .2),
@@ -80,7 +81,9 @@ SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo
                 "venus": ("estruendo", .05), "venus_aplasta": ("presion", .1), "venus_horno": ("crujido", 1.4), "venus_presion": ("crujido", 1.35),
                 "venus_acido": ("ola", .1), "venus_sonda": ("frenazo", 1.6), "venus_sube": ("zas", .1), "marte3d_polvo": ("estruendo", .2), "marte3d_frio": ("crujido", .3),
                 "antartida_viento": ("estruendo", .1), "antartida_hielo": ("estruendo", .1), "antartida_cueva": ("crujido", .2),
-                "sahara_espejismo": ("pop", 1.1), "sahara_agua": ("ola", 1.2), "sahara_termo": ("pop", 1.3), "duelo_rescate": ("zas", .1)}
+                "sahara_espejismo": ("pop", 1.1), "sahara_agua": ("ola", 1.2), "sahara_termo": ("pop", 1.3), "duelo_rescate": ("zas", .1),
+                "planeta_volcan": ("estruendo", .02), "yellow_nube": ("estruendo", .1), "yellow_piedras": ("estruendo", .2), "yellow_techo": ("crujido", .7), "yellow_ayuda": ("frenazo", 1.9),
+                "planeta_fulgor": ("estruendo", .9), "planeta_roza": ("zas", .8), "planeta_ruleta": ("estruendo", .9), "florida_apagon": ("estruendo", .3), "florida_grifo": ("pop", 1.1), "florida_bano": ("pop", .3)}
 # Escenario propio de cada personaje, para sus primeros planos.
 CASA = {"0": "laboratorio", "1": "estacion", "2": "marte", "3": "observatorio",
         "4": "agujero", "5": "oceano", "6": "celula"}
