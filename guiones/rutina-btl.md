@@ -126,6 +126,8 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
 - What If You Got Stranded: Sahara or Antarctica? (video-17, duelo Lyra / Orion con marcador)
 - What If Earth Kept Spinning Faster? (video-18, reto por niveles `giro`: el día se acorta hasta 84 minutos, en bucle)
 - What If Yellowstone Erupted... or the Sun Did? (video-19, duelo Lyra en Yellowstone / Orion en Florida sin luz)
+- What If the Sun Never Stopped Growing? (video-20, reto por niveles `sol`: 2, 10, 50, 155 y 215 veces más ancho; medidor con Venus y la Tierra; en bucle)
+- Would You Rather Spring a Leak in Space or the Deep Sea? (video-21, duelo Lyra en submarino / Orion en nave)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
@@ -147,3 +149,6 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
   florida_aurora, _apagon, _grifo, _bano, _luces; duelo_fuego y duelo_fuego_final; planeta_volcan, _fulgor, _ruleta y _roza.
   Reto `giro`: el primer intento pesaba 102 MB (Windsor acepta 100 MB como máximo por YouTube): scripts/retos/render.py ahora
   limita la tasa a 20 Mbps. Conviene renderizar el reto completo en local antes de empujar (4 min) y mirar también el peso.
+- 30-dic: lugares nuevos en mundo3d.js (función `fuga`): fosa_grieta, _chorro, _pesas, _sube, _elefante, _implosion; orb_grieta, _moneda, _fuga,
+  _cinta, _estacion, _reentrada, _fuego, _rompe, _abierta, _rescate; duelo_fuga y duelo_asiento. Primer reto con el adelanto del nivel más extremo (`sol`).
+  Para las fotos fijas de una escena manual: montaje local con los `words` de ElevenLabs (15 s por 36 fotos). El reto completo se renderiza en ~2 min.
