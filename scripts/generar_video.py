@@ -65,9 +65,14 @@ LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "planeta_gira", 
               "venus", "venus_aplasta", "venus_horno", "venus_presion", "venus_acido", "venus_sonda", "venus_sube", "venus_nubes", "venus_ciudad", "marte3d", "marte3d_polvo", "marte3d_frio", "marte3d_ojos", "marte3d_rover", "marte3d_cueva",
               "sahara", "sahara_sol", "sahara_termo", "sahara_huevo", "sahara_espejismo", "sahara_huesos", "sahara_noche", "sahara_luna", "sahara_agua", "antartida", "antartida_viento", "antartida_hielo", "antartida_cueva", "antartida_dentro", "antartida_noche", "antartida_desierto", "duelo_polos", "duelo_rescate",
               "planeta_volcan", "planeta_fulgor", "planeta_roza", "planeta_ruleta", "yellow_nube", "yellow_piedras", "yellow_techo", "yellow_ayuda", "yellow_bruma", "yellow_cosecha", "yellow_geiser", "florida_aurora", "florida_apagon", "florida_grifo", "florida_bano", "florida_luces", "duelo_fuego", "duelo_fuego_final",
-              "fosa_grieta", "fosa_chorro", "fosa_pesas", "fosa_sube", "fosa_elefante", "fosa_implosion", "orb_grieta", "orb_moneda", "orb_fuga", "orb_cinta", "orb_estacion", "orb_reentrada", "orb_fuego", "orb_rompe", "orb_abierta", "orb_rescate", "duelo_fuga", "duelo_asiento"]
+              "fosa_grieta", "fosa_chorro", "fosa_pesas", "fosa_sube", "fosa_elefante", "fosa_implosion", "orb_grieta", "orb_moneda", "orb_fuga", "orb_cinta", "orb_estacion", "orb_reentrada", "orb_fuego", "orb_rompe", "orb_abierta", "orb_rescate", "duelo_fuga", "duelo_asiento",
+              "tam_gigante", "tam_hormiga", "tam_crac", "tam_guisante", "tam_lanza", "tam_mil", "tam_hueso", "tam_lluvia", "tam_gota", "tam_atrapada", "tam_tropieza", "tam_golpe", "tam_salto", "tam_aterriza", "tam_pluma", "tam_noche", "tam_frio", "tam_mar", "tam_flota", "tam_manana", "tam_dedo"]
 LUGARES += LUGARES_3D
-SONIDO_LUGAR = {"planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo", .25),
+SONIDO_LUGAR = {"tam_gigante": ("estruendo", .02), "tam_crac": ("crujido", 1.18), "tam_guisante": ("pop", .3),
+                "tam_mil": ("golpe", .3), "tam_hueso": ("golpe", 1.3), "tam_lluvia": ("ola", .1), "tam_gota": ("pop", .85),
+                "tam_tropieza": ("crujido", 1.75), "tam_golpe": ("estruendo", 1.1), "tam_salto": ("zas", .6),
+                "tam_aterriza": ("pop", .3), "tam_frio": ("crujido", .8), "tam_mar": ("ola", .1), "tam_flota": ("ola", .1),
+                "planeta_para": ("frenazo", .9), "superficie_vuela": ("estruendo", .25),
                 "planeta_oceanos": ("ola", .3), "planeta_luna": ("pop", .45), "playa": ("ola", .2),
                 "playa_quieta": ("ola", .2), "playa_sube": ("ola", .2), "superficie_inundada": ("ola", .2),
                 "superficie_cae": ("estruendo", .65), "superficie_tiembla": ("estruendo", .1),

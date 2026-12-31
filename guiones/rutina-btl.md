@@ -128,6 +128,8 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
 - What If Yellowstone Erupted... or the Sun Did? (video-19, duelo Lyra en Yellowstone / Orion en Florida sin luz)
 - What If the Sun Never Stopped Growing? (video-20, reto por niveles `sol`: 2, 10, 50, 155 y 215 veces más ancho; medidor con Venus y la Tierra; en bucle)
 - Would You Rather Spring a Leak in Space or the Deep Sea? (video-21, duelo Lyra en submarino / Orion en nave)
+- What If Earth Got Crushed Into a Marble? (video-22, reto por niveles `canica`: ½, ¼, 1/10, 13 millas y 0,7 pulgadas; la Luna sigue girando; en bucle)
+- Would You Rather Be 60 Feet Tall or the Size of an Ant? (video-23, duelo Orion gigante / Lyra hormiga)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
@@ -152,3 +154,8 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
 - 30-dic: lugares nuevos en mundo3d.js (función `fuga`): fosa_grieta, _chorro, _pesas, _sube, _elefante, _implosion; orb_grieta, _moneda, _fuga,
   _cinta, _estacion, _reentrada, _fuego, _rompe, _abierta, _rescate; duelo_fuga y duelo_asiento. Primer reto con el adelanto del nivel más extremo (`sol`).
   Para las fotos fijas de una escena manual: montaje local con los `words` de ElevenLabs (15 s por 36 fotos). El reto completo se renderiza en ~2 min.
+- 31-dic: lugares nuevos en mundo3d.js (función `tamano`, prefijo `tam_`): gigante, hormiga, crac, guisante, lanza, mil, hueso, lluvia, gota, atrapada,
+  tropieza, golpe, salto, aterriza, pluma, noche, frio, mar, flota, manana, dedo. Los personajes van dentro de la escena 3D (personaje3d.js, `quiebra` y `hd`).
+  En los largos el subtítulo va al 16-26 % del alto y la pregunta al 4-10 %: caras por debajo del 27 %. Si un objeto se mueve en una escena, hay que
+  devolverlo a su sitio en cada cuadro (el render va por trozos). Reto `canica`: Tierra que se arruga (desplazamiento por celdas) y agujero negro
+  por shader que dobla el fondo (estrellas o escritorio con regla y moneda). La Tierra del primer cuadro debe enseñar continentes: con mucha grieta parece un cristal.

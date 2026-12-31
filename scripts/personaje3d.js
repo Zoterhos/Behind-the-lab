@@ -386,6 +386,12 @@
       posar(MODELOS[ch.id], pose, op.t || 0, mood, op.camina);
       if (op.giro) MODELOS[ch.id].cuerpo.rotation.y += op.giro;
       if (op.yaw != null) { MODELOS[ch.id].cuerpo.rotation.y = op.yaw; MODELOS[ch.id].cabeza.rotation.y = 0; }
+      if (op.quiebra) {   // las piernas ceden: las rodillas se abren y la canilla se tuerce hacia afuera
+        const q = op.quiebra, R = MODELOS[ch.id];
+        R.piernas.forEach((p, k) => { const l = k ? 1 : -1; p.cadera.rotation.set(0, 0, l * .5 * q); p.rodilla.rotation.set(0, 0, -l * 1.75 * q); });
+        R.cuerpo.position.y -= 1.0 * (1 - Math.cos(.5 * q)) + 1.0 * (1 - Math.cos(1.25 * q));
+      }
+      const hd = op.hd || 1; if (lienzo.width !== ANCHO * hd) renderer.setSize(ANCHO * hd, ALTO * hd, false);
       renderer.render(escena, camara);
       // Sombra en el piso.
       c.save(); c.translate(cx, cy); c.scale(escala, escala);
