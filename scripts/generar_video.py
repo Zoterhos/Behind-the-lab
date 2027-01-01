@@ -66,9 +66,14 @@ LUGARES_3D = ["planeta_para", "planeta_oceanos", "planeta_dia", "planeta_gira", 
               "sahara", "sahara_sol", "sahara_termo", "sahara_huevo", "sahara_espejismo", "sahara_huesos", "sahara_noche", "sahara_luna", "sahara_agua", "antartida", "antartida_viento", "antartida_hielo", "antartida_cueva", "antartida_dentro", "antartida_noche", "antartida_desierto", "duelo_polos", "duelo_rescate",
               "planeta_volcan", "planeta_fulgor", "planeta_roza", "planeta_ruleta", "yellow_nube", "yellow_piedras", "yellow_techo", "yellow_ayuda", "yellow_bruma", "yellow_cosecha", "yellow_geiser", "florida_aurora", "florida_apagon", "florida_grifo", "florida_bano", "florida_luces", "duelo_fuego", "duelo_fuego_final",
               "fosa_grieta", "fosa_chorro", "fosa_pesas", "fosa_sube", "fosa_elefante", "fosa_implosion", "orb_grieta", "orb_moneda", "orb_fuga", "orb_cinta", "orb_estacion", "orb_reentrada", "orb_fuego", "orb_rompe", "orb_abierta", "orb_rescate", "duelo_fuga", "duelo_asiento",
-              "tam_gigante", "tam_hormiga", "tam_crac", "tam_guisante", "tam_lanza", "tam_mil", "tam_hueso", "tam_lluvia", "tam_gota", "tam_atrapada", "tam_tropieza", "tam_golpe", "tam_salto", "tam_aterriza", "tam_pluma", "tam_noche", "tam_frio", "tam_mar", "tam_flota", "tam_manana", "tam_dedo"]
+              "tam_gigante", "tam_hormiga", "tam_crac", "tam_guisante", "tam_lanza", "tam_mil", "tam_hueso", "tam_lluvia", "tam_gota", "tam_atrapada", "tam_tropieza", "tam_golpe", "tam_salto", "tam_aterriza", "tam_pluma", "tam_noche", "tam_frio", "tam_mar", "tam_flota", "tam_manana", "tam_dedo",
+              "era_rex", "era_mordida", "era_hielo", "era_pestanas", "era_corre", "era_escapa", "era_leon", "era_fuego", "era_retrocede", "era_nido", "era_idea", "era_tri", "era_mamut", "era_carne", "era_anochece", "era_ojos", "era_gente", "era_cachorro", "era_gana", "era_invierno", "era_playa", "era_luz", "duelo_eras"]
 LUGARES += LUGARES_3D
-SONIDO_LUGAR = {"tam_gigante": ("estruendo", .02), "tam_crac": ("crujido", 1.18), "tam_guisante": ("pop", .3),
+SONIDO_LUGAR = {"era_rex": ("estruendo", .02), "era_mordida": ("crujido", 1.5), "era_hielo": ("zas", .1), "era_pestanas": ("crujido", .6),
+                "era_corre": ("golpe", .2), "era_leon": ("zas", .9), "era_fuego": ("zas", .55), "era_nido": ("pop", 1.0), "era_idea": ("golpe", .5),
+                "era_tri": ("estruendo", .1), "era_mamut": ("golpe", .3), "era_carne": ("crujido", 1.15), "era_cachorro": ("pop", .1), "era_gana": ("zas", 1.6),
+                "era_invierno": ("zas", .1), "era_playa": ("ola", .1), "era_luz": ("estruendo", .9),
+                "tam_gigante": ("estruendo", .02), "tam_crac": ("crujido", 1.18), "tam_guisante": ("pop", .3),
                 "tam_mil": ("golpe", .3), "tam_hueso": ("golpe", 1.3), "tam_lluvia": ("ola", .1), "tam_gota": ("pop", .85),
                 "tam_tropieza": ("crujido", 1.75), "tam_golpe": ("estruendo", 1.1), "tam_salto": ("zas", .6),
                 "tam_aterriza": ("pop", .3), "tam_frio": ("crujido", .8), "tam_mar": ("ola", .1), "tam_flota": ("ola", .1),

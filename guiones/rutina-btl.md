@@ -130,6 +130,8 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
 - Would You Rather Spring a Leak in Space or the Deep Sea? (video-21, duelo Lyra en submarino / Orion en nave)
 - What If Earth Got Crushed Into a Marble? (video-22, reto por niveles `canica`: ½, ¼, 1/10, 13 millas y 0,7 pulgadas; la Luna sigue girando; en bucle)
 - Would You Rather Be 60 Feet Tall or the Size of an Ant? (video-23, duelo Orion gigante / Lyra hormiga)
+- What If You Woke Up Next to a T. Rex... or in the Ice Age? (video-24, duelo Lyra con dinosaurios / Orion en la Edad de Hielo)
+- What If Jupiter Replaced the Moon? (video-25, reto por niveles `relevo`: Marte, Neptuno, Saturno, Júpiter y el Sol en el lugar de la Luna; en bucle)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
@@ -159,3 +161,7 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
   En los largos el subtítulo va al 16-26 % del alto y la pregunta al 4-10 %: caras por debajo del 27 %. Si un objeto se mueve en una escena, hay que
   devolverlo a su sitio en cada cuadro (el render va por trozos). Reto `canica`: Tierra que se arruga (desplazamiento por celdas) y agujero negro
   por shader que dobla el fondo (estrellas o escritorio con regla y moneda). La Tierra del primer cuadro debe enseñar continentes: con mucha grieta parece un cristal.
+- 1-ene: lugares nuevos en mundo3d.js (función `eras`, prefijo `era_`): rex, mordida, hielo, pestanas, corre, escapa, leon, fuego, retrocede, nido, idea,
+  tri, mamut, carne, anochece, ojos, gente, cachorro, gana, invierno, playa, luz; y duelo_eras (las dos épocas juntas). Reto `relevo`: costa con faro, mar y
+  cielo por shader; los planetas se dibujan con ruido porque la red no deja bajar texturas de NASA ni Wikimedia. Fuentes de mareas: masa del planeta
+  entre masa de la Luna, a la misma distancia. En un nivel con subtítulo de dos líneas, el personaje flota por debajo del 80 % del alto.
