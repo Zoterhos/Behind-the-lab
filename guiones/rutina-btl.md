@@ -171,3 +171,4 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
   hambre, escudo, imparable, parpado, cancha, muro, borra, ciega, luz, pasea, camion, una, baja, ojos, ve, susto; y duelo_poder. Lyra invisible = silueta
   de cristal (`fantasma: 0..1` en `pinta`). `PERS3D.dibujar` acepta `cierra: 0..1` (párpados). Reto `tapon`: remolino, Tierra que se vacía y fondos marinos
   por código. Cuentas del duelo: 2.000 mph (Mach 2,6) da ~775 °F de aire frenado; una gota de 4 mm lleva ~13 J; un parpadeo de 0,15 s son ~440 pies.
+- 2-ene: Windsor gratis bajó a 1 subida de YouTube POR SEMANA (se reinicia el lunes a medianoche del Pacífico). Los dos videos quedaron en youtube-manual/.
