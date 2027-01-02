@@ -386,6 +386,7 @@
       posar(MODELOS[ch.id], pose, op.t || 0, mood, op.camina);
       if (op.giro) MODELOS[ch.id].cuerpo.rotation.y += op.giro;
       if (op.yaw != null) { MODELOS[ch.id].cuerpo.rotation.y = op.yaw; MODELOS[ch.id].cabeza.rotation.y = 0; }
+      if (op.cierra) MODELOS[ch.id].ojos.forEach((o) => { const k = Math.max(.06, 1 - op.cierra); o.g.scale.set(1, k, 1); });   // párpados que bajan despacio
       if (op.quiebra) {   // las piernas ceden: las rodillas se abren y la canilla se tuerce hacia afuera
         const q = op.quiebra, R = MODELOS[ch.id];
         R.piernas.forEach((p, k) => { const l = k ? 1 : -1; p.cadera.rotation.set(0, 0, l * .5 * q); p.rodilla.rotation.set(0, 0, -l * 1.75 * q); });

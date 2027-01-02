@@ -132,6 +132,8 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
 - Would You Rather Be 60 Feet Tall or the Size of an Ant? (video-23, duelo Orion gigante / Lyra hormiga)
 - What If You Woke Up Next to a T. Rex... or in the Ice Age? (video-24, duelo Lyra con dinosaurios / Orion en la Edad de Hielo)
 - What If Jupiter Replaced the Moon? (video-25, reto por niveles `relevo`: Marte, Neptuno, Saturno, Júpiter y el Sol en el lugar de la Luna; en bucle)
+- What If Someone Pulled the Ocean's Plug? (video-26, reto por niveles `tapon`: −200, −1.000, −8.000, −12.500 y −36.000 pies; remolino, en bucle)
+- Which Superpower Backfires Worse: Super Speed or Invisibility? (video-27, duelo Orion supervelocidad / Lyra invisible)
 
 ## Notas de las corridas
 - 23-dic: la Action se colgó casi 30 min en "Instalar dependencias". Si ese paso pasa de 10 min, cancelar y relanzar la corrida.
@@ -165,3 +167,7 @@ Datos: en Facebook solo el 42 % llega al segundo 3; en YouTube el primer duelo r
   tri, mamut, carne, anochece, ojos, gente, cachorro, gana, invierno, playa, luz; y duelo_eras (las dos épocas juntas). Reto `relevo`: costa con faro, mar y
   cielo por shader; los planetas se dibujan con ruido porque la red no deja bajar texturas de NASA ni Wikimedia. Fuentes de mareas: masa del planeta
   entre masa de la Luna, a la misma distancia. En un nivel con subtítulo de dos líneas, el personaje flota por debajo del 80 % del alto.
+- 2-ene: lugares nuevos en mundo3d.js (función `poder`, prefijo `pod_`, ciudad por código con calle que corre): bala, horno, gana, truena, lluvia, burgers,
+  hambre, escudo, imparable, parpado, cancha, muro, borra, ciega, luz, pasea, camion, una, baja, ojos, ve, susto; y duelo_poder. Lyra invisible = silueta
+  de cristal (`fantasma: 0..1` en `pinta`). `PERS3D.dibujar` acepta `cierra: 0..1` (párpados). Reto `tapon`: remolino, Tierra que se vacía y fondos marinos
+  por código. Cuentas del duelo: 2.000 mph (Mach 2,6) da ~775 °F de aire frenado; una gota de 4 mm lleva ~13 J; un parpadeo de 0,15 s son ~440 pies.
